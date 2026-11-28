@@ -22,7 +22,7 @@ const STEPS = [
   { n: "03", t: "Bring them home", b: "Chat safely, plan the date, and share your match with family when it feels right." },
 ];
 const LEGAL = [
-  { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Acceptable use", href: "/acceptable-use" }, { label: "Cookies", href: "/cookies" },
+  { label: "Pricing", href: "/pricing" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Acceptable use", href: "/acceptable-use" }, { label: "Cookies", href: "/cookies" },
   { label: "Delete account", href: "/delete-account" }, { label: "Support", href: "/support" },
 ];
 const go = (href: string) => { window.location.href = href; };
