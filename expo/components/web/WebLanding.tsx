@@ -23,7 +23,7 @@ const STEPS = [
 ];
 const LEGAL = [
   { label: "Pricing", href: "/pricing" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Acceptable use", href: "/acceptable-use" }, { label: "Cookies", href: "/cookies" },
-  { label: "Delete account", href: "/delete-account" }, { label: "Support", href: "/support" },
+  { label: "Delete account", href: "/delete-account" }, { label: "Law enforcement", href: "/law-enforcement" }, { label: "Support", href: "/support" },
 ];
 const go = (href: string) => { window.location.href = href; };
 
