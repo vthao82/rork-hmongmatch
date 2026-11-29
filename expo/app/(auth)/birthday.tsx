@@ -18,17 +18,21 @@ function format(v: string): string {
   return out;
 }
 
-function isValid(v: string): boolean {
+// Real calendar date, not in the future, not before 1920
+function parseDate(v: string): Date | null {
   const d = v.replace(/\D/g, "");
-  if (d.length !== 8) return false;
-  const m = parseInt(d.slice(0, 2), 10);
-  const day = parseInt(d.slice(2, 4), 10);
-  const y = parseInt(d.slice(4, 8), 10);
-  if (m < 1 || m > 12) return false;
-  if (day < 1 || day > 31) return false;
-  const now = new Date().getFullYear();
-  if (y < 1920 || y > now - 17) return false;
-  return true;
+  if (d.length !== 8) return null;
+  const m = parseInt(d.slice(0, 2), 10), day = parseInt(d.slice(2, 4), 10), y = parseInt(d.slice(4, 8), 10);
+  const dt = new Date(y, m - 1, day);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== day) return null;
+  if (y < 1920 || dt > new Date()) return null;
+  return dt;
+}
+
+function ageOn(dob: Date, now = new Date()): number {
+  let age = now.getFullYear() - dob.getFullYear();
+  if (now.getMonth() < dob.getMonth() || (now.getMonth() === dob.getMonth() && now.getDate() < dob.getDate())) age--;
+  return age;
 }
 
 export default function BirthdayScreen() {
@@ -47,7 +51,10 @@ export default function BirthdayScreen() {
   }, [cursor]);
 
   const formatted = useMemo(() => format(v), [v]);
-  const ok = isValid(formatted);
+  const dob = parseDate(formatted);
+  const complete = formatted.replace(/\D/g, "").length === 8;
+  const underage = !!dob && ageOn(dob) < 18;
+  const ok = !!dob && !underage;
 
   const onNext = () => {
     update({ birthday: formatted });
@@ -76,6 +83,10 @@ export default function BirthdayScreen() {
         {!formatted && <Animated.View style={[s.cursor, { opacity: cursor }]} pointerEvents="none" />}
       </View>
       <View style={s.line} />
+      {complete && !dob && <Text style={s.err} testID="bday-invalid">Please enter a real date as MM/DD/YYYY.</Text>}
+      {underage && (
+        <Text style={s.err} testID="bday-underage">You must be at least 18 years old to use Hmong Date. Sorry, you can't create an account.</Text>
+      )}
       <Text style={s.note}>{t("bdayNote")}</Text>
     </OnboardingScreen>
   );
@@ -87,5 +98,6 @@ const s = StyleSheet.create({
   input: { fontSize: 34, fontWeight: "700" as const, color: Colors.dark.text, letterSpacing: 1, flex: 1, paddingVertical: 6 },
   cursor: { position: "absolute", left: 2, bottom: 12, width: 2, height: 36, backgroundColor: Colors.crimson },
   line: { height: 2, backgroundColor: Colors.crimson, marginTop: 4, borderRadius: 1 },
+  err: { color: "#FF8A8A", fontSize: 14, fontWeight: "600" as const, marginTop: 14, lineHeight: 20 },
   note: { color: Colors.dark.textDim, fontSize: 13, marginTop: 14 },
 });
