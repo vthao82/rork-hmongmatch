@@ -3,10 +3,14 @@ import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 import { getStorage, type FirebaseStorage } from "firebase/storage";
 import { getFunctions, type Functions } from "firebase/functions";
+import { Platform } from "react-native";
+
+// On hmongdate.com, Google sign-in shows "continue to hmongdate.com" instead of the Firebase address
+const onSite = Platform.OS === "web" && typeof window !== "undefined" && /(^|\.)hmongdate\.com$/.test(window.location.hostname);
 
 const firebaseConfig = {
   apiKey: "AIzaSyBQqlH0RZbce5tBTNenN7PA4u3uEwfBaVQ",
-  authDomain: "hmong-date.firebaseapp.com",
+  authDomain: onSite ? "hmongdate.com" : "hmong-date.firebaseapp.com",
   projectId: "hmong-date",
   storageBucket: "hmong-date.firebasestorage.app",
   messagingSenderId: "1004199539174",
