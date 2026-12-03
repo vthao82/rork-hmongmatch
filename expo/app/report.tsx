@@ -8,7 +8,9 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import Colors from "@/constants/colors";
 import { auth, db } from "@/lib/firebase";
 
+const CHILD_SAFETY = "Child safety concern (abuse or exploitation of a minor)";
 const REASONS = [
+  CHILD_SAFETY,
   "Harassment or hateful language",
   "Inappropriate photos",
   "Spam or scams",
@@ -48,10 +50,14 @@ export default function ReportScreen() {
         reportedName: reportedName ?? null,
         reason,
         details: details.trim(),
+        // Child-safety reports are reviewed first
+        priority: reason === CHILD_SAFETY || reason === "Underage user" ? "urgent" : "normal",
         platform: "expo",
         createdAt: serverTimestamp(),
       });
-      Alert.alert("Thanks for reporting", "Our team will review this within 24 hours.", [
+      Alert.alert("Thanks for reporting", reason === CHILD_SAFETY
+        ? "Child safety reports are reviewed first. We remove violating content and report child sexual abuse material to NCMEC. If a child is in immediate danger, call 911 or local emergency services."
+        : "Our team will review this within 24 hours.", [
         { text: "OK", onPress: () => router.back() },
       ]);
     } catch (e) {
