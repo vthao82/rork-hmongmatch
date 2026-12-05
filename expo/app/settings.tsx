@@ -509,7 +509,9 @@ export default function SettingsScreen() {
             onPress={() => {
               Alert.alert(
                 "Delete account?",
-                "This will permanently delete your profile, photos, matches, and messages. This cannot be undone.",
+                hasStoreSub
+                  ? `This will permanently delete your profile, photos, matches, and messages. This cannot be undone.\n\nDeleting your account does not cancel Unlimited. Cancel it first in ${storeName} so you are not charged again.`
+                  : "This will permanently delete your profile, photos, matches, and messages. This cannot be undone.",
                 [
                   { text: "Cancel", style: "cancel" },
                   {
