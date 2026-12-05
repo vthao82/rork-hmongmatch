@@ -49,6 +49,9 @@
         "source": "**",
         "destination": "/index.html"
       }
+    ],
+    "predeploy": [
+      "node -e \"require('fs').accessSync('expo/dist/index.html')\" || (echo Website build missing: run the web export first && exit 1)"
     ]
   }
 }
