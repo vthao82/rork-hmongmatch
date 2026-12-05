@@ -157,7 +157,7 @@ export default function SubscriptionScreen() {
           Hmong Date Unlimited auto-renews monthly at {priceLabel} until cancelled. Payment
           is charged to your {STORE} {WEB ? "" : "account "}at
           confirmation of purchase. Your subscription renews within 24 hours before the end of the
-          current period unless auto-renewal is turned off at least 24 hours before that. You can
+          current period unless auto-renewal is turned off at least 24 hours before that. You can{" "}
           {WEB ? "manage or cancel anytime from Manage subscription or your receipt email." : `manage or cancel anytime in your ${STORE} account settings — uninstalling the app does not cancel it.`}
         </Text>
 

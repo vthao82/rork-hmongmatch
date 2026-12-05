@@ -62,7 +62,13 @@ export default function AdminScreen() {
   }, []);
   useEffect(() => { if (isAdmin) load(); }, [isAdmin, load]);
 
-  if (!isAdmin) return (<><Stack.Screen options={{ title: "Admin" }} /><View style={[s.ct, s.center]}><RedBackground /><Text style={s.muted}>Admins only.</Text></View></>);
+  if (!isAdmin) return (
+    <><Stack.Screen options={{ headerShown: false }} />
+      <View style={[s.ct, s.center]}><RedBackground />
+        <Text style={s.muted}>Admins only.</Text>
+        <TouchableOpacity onPress={() => router.replace("/explore")} style={{ marginTop: 18, paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: "rgba(255,255,255,0.3)" }} testID="admin-back-home"><Text style={{ color: "#FFF", fontWeight: "700" }}>Back to Hmong Date</Text></TouchableOpacity>
+      </View></>
+  );
   return (
     <>
       <Stack.Screen options={{ title: "Admin Dashboard", headerStyle: { backgroundColor: "#0a0207" }, headerTintColor: "#FFF" }} />

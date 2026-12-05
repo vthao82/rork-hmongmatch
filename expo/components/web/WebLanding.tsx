@@ -25,7 +25,6 @@ const LEGAL = [
   { label: "Pricing", href: "/pricing" }, { label: "Refunds", href: "/refund-policy" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }, { label: "Acceptable use", href: "/acceptable-use" }, { label: "Cookies", href: "/cookies" },
   { label: "Delete account", href: "/delete-account" }, { label: "Law enforcement", href: "/law-enforcement" }, { label: "Child safety", href: "/child-safety" }, { label: "Support", href: "/support" },
 ];
-const go = (href: string) => { window.location.href = href; };
 
 function useWebFonts() {
   useEffect(() => {
@@ -127,7 +126,7 @@ export default function WebLanding() {
         <View style={s.nav}>
           <Image source={{ uri: "/landing/logo.webp" }} style={{ width: logoW, height: logoW / 4.08 }} resizeMode="contain" accessibilityLabel="Hmong Date" testID="landing-logo" />
           <View style={s.navRight}>
-            {wide ? <Text style={s.navLink} onPress={() => go("/support")} testID="landing-nav-support">Support</Text> : null}
+            {wide ? <Text style={s.navLink} {...({ href: "/support" } as object)} testID="landing-nav-support">Support</Text> : null}
             <TouchableOpacity style={[s.navBtn, w < 640 && { paddingHorizontal: 18, paddingVertical: 10 }]} onPress={login} testID="landing-nav-login"><Text style={s.navBtnTxt}>Log in</Text></TouchableOpacity>
           </View>
         </View>
@@ -184,7 +183,7 @@ export default function WebLanding() {
         <View style={s.footer}>
           <Image source={{ uri: "/landing/logo.webp" }} style={{ width: 200, height: 49 }} resizeMode="contain" />
           <View style={s.footLinks}>
-            {LEGAL.map((l) => <Text key={l.href} style={s.footLink} onPress={() => go(l.href)} testID={`landing-link-${l.label}`}>{l.label}</Text>)}
+            {LEGAL.map((l) => <Text key={l.href} style={s.footLink} {...({ href: l.href } as object)} testID={`landing-link-${l.label}`}>{l.label}</Text>)}
           </View>
           <Text style={s.copy}>© {new Date().getFullYear()} Hmong Date · support@hmongdate.com</Text>
         </View>
