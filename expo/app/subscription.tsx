@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, ActivityIndicator, Alert, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, ActivityIndicator, Alert, Linking, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { X, Check, Flame, Crown, Sparkles } from "lucide-react-native";
@@ -8,6 +8,7 @@ import { UNLIMITED_FEATURES } from "@/constants/plan";
 import Colors from "@/constants/colors";
 import { useT } from "@/providers/LanguageProvider";
 import { useTier } from "@/providers/TierProvider";
+import { PLAY_STORE_URL } from "@/lib/invite";
 
 const WEB = Platform.OS === "web";
 const STORE = Platform.OS === "ios" ? "Apple ID" : WEB ? "card" : "Google Play";
@@ -127,6 +128,19 @@ export default function SubscriptionScreen() {
           </View>
         </View>
 
+        {WEB && !isPaid && (
+          <View style={s.webUpgrade} testID="web-upgrade-panel">
+            <Text style={s.webTitle}>Upgrade in the Hmong Date app</Text>
+            <Text style={s.webBody}>
+              Get Unlimited in the Android app, signed in with this same account. Then tap
+              "Refresh my plan" below, and Unlimited unlocks here on the website too.
+            </Text>
+            <Image source={require("@/assets/images/play-qr.png")} style={s.qr} testID="play-qr" />
+            <Text style={s.webHint}>Scan with your phone's camera</Text>
+            <Text style={s.iosNote} testID="ios-coming-soon">iPhone app coming soon</Text>
+          </View>
+        )}
+
         <View style={s.footerActions}>
           <TouchableOpacity
             onPress={restore}
@@ -153,13 +167,13 @@ export default function SubscriptionScreen() {
           )}
         </View>
 
-        <Text style={s.legal}>
+        {!WEB && <Text style={s.legal}>
           Hmong Date Unlimited auto-renews monthly at {priceLabel} until cancelled. Payment
           is charged to your {STORE} {WEB ? "" : "account "}at
           confirmation of purchase. Your subscription renews within 24 hours before the end of the
           current period unless auto-renewal is turned off at least 24 hours before that. You can{" "}
           {WEB ? "manage or cancel anytime from Manage subscription or your receipt email." : `manage or cancel anytime in your ${STORE} account settings — uninstalling the app does not cancel it.`}
-        </Text>
+        </Text>}
 
         <View style={s.legalLinks}>
           <TouchableOpacity onPress={() => Linking.openURL("https://hmongdate.com/terms.html").catch(() => {})}>
@@ -178,6 +192,12 @@ export default function SubscriptionScreen() {
             <Crown size={18} color={Colors.accent} />
             <Text style={[s.ctaText, { color: "#FFF", marginLeft: 8 }]} testID="sub-status">{subEndsAt ? `Unlimited ends ${new Date(subEndsAt).toLocaleDateString()}` : "You're on Unlimited"}</Text>
           </View>
+        ) : WEB ? (
+          <TouchableOpacity activeOpacity={0.9} onPress={() => Linking.openURL(PLAY_STORE_URL).catch(() => {})} testID="get-on-google-play">
+            <LinearGradient colors={["#ff5574", "#ff8a3d"] as const} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.cta}>
+              <Text style={s.ctaText}>GET IT ON GOOGLE PLAY</Text>
+            </LinearGradient>
+          </TouchableOpacity>
         ) : (
           <TouchableOpacity activeOpacity={0.9} onPress={buy} disabled={!!busy} testID="buy-unlimited">
             <LinearGradient
@@ -227,5 +247,11 @@ const s = StyleSheet.create({
   legal: { color: "rgba(255,255,255,0.4)", fontSize: 11, textAlign: "center" as const, marginTop: 18, marginHorizontal: 28, lineHeight: 16 },
   ctaWrap: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 20, paddingTop: 12, backgroundColor: "#000" },
   cta: { borderRadius: 999, paddingVertical: 18, alignItems: "center", justifyContent: "center", flexDirection: "row", ...Platform.select({ ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 8 }, default: {} }) },
+  webUpgrade: { marginHorizontal: 20, marginTop: 28, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 16, padding: 20, alignItems: "center" },
+  webTitle: { color: "#FFF", fontSize: 17, fontWeight: "800" as const, textAlign: "center" as const },
+  webBody: { color: "rgba(255,255,255,0.7)", fontSize: 13, lineHeight: 19, textAlign: "center" as const, marginTop: 8 },
+  qr: { width: 150, height: 150, marginTop: 16, borderRadius: 8 },
+  webHint: { color: "rgba(255,255,255,0.5)", fontSize: 12, marginTop: 8 },
+  iosNote: { color: Colors.accent, fontSize: 13, fontWeight: "700" as const, marginTop: 14 },
   ctaText: { color: "#FFF", fontSize: 15, fontWeight: "800" as const, letterSpacing: 1 },
 });
