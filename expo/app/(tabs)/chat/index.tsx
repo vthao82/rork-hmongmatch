@@ -8,7 +8,7 @@ import Colors from "@/constants/colors";
 import HmongMatchHeader from "@/components/HmongMatchHeader";
 import RedBackground from "@/components/RedBackground";
 import { profiles as mockProfiles } from "@/mocks/profiles";
-import { useAllProfiles } from "@/lib/discoverProfiles";
+import { useAllProfiles, useMyMatches } from "@/lib/discoverProfiles";
 import { useChatThreads, formatRelative, type ChatThread } from "@/lib/chat";
 import { useT } from "@/providers/LanguageProvider";
 import VerifiedBadge from "@/components/VerifiedBadge";
@@ -28,6 +28,8 @@ type Row = {
   lastMessageAt: number;
 };
 
+const DELETED_MEMBER = { id: "", name: "Deleted member", age: 0, photos: [] as string[], verified: false, isOnline: false };
+
 function profileForThread(
   thread: ChatThread,
   liveById: Record<string, { id: string; name: string; age: number; photos: string[]; verified: boolean; isOnline: boolean }>
@@ -43,6 +45,7 @@ export default function ChatTab() {
   const t = useT();
   const { byId: liveById } = useAllProfiles();
   const { threads } = useChatThreads();
+  const { deletedIds } = useMyMatches();
   const [q, setQ] = useState<string>("");
   const [newOpen, setNewOpen] = useState<boolean>(false);
   const wide = useWideWeb();
@@ -51,7 +54,8 @@ export default function ChatTab() {
   const rows = useMemo<Row[]>(() => {
     const list: Row[] = [];
     for (const thread of threads) {
-      const profile = profileForThread(thread, liveById as Record<string, { id: string; name: string; age: number; photos: string[]; verified: boolean; isOnline: boolean }>);
+      const found = profileForThread(thread, liveById as Record<string, { id: string; name: string; age: number; photos: string[]; verified: boolean; isOnline: boolean }>);
+      const profile = found ?? (deletedIds.has(thread.otherUid) && thread.lastMessage ? DELETED_MEMBER : null);
       if (!profile) continue;
       list.push({
         otherUid: thread.otherUid,
@@ -67,7 +71,7 @@ export default function ChatTab() {
       });
     }
     return list;
-  }, [threads, liveById, t]);
+  }, [threads, liveById, t, deletedIds]);
 
   const matchesWithoutThread = useMemo(() => {
     return threads
@@ -128,7 +132,7 @@ export default function ChatTab() {
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }}
           renderItem={({ item }) => (
             <TouchableOpacity style={[s.row, item.otherUid === active && s.rowActive]} onPress={() => openChat(item.otherUid)} testID={`conv-${item.otherUid}`} activeOpacity={0.75}>
-              <TouchableOpacity style={{ position: "relative" }} onPress={() => router.push(`/user/${item.otherUid}`)} testID={`conv-avatar-${item.otherUid}`}>
+              <TouchableOpacity style={{ position: "relative" }} onPress={() => { if (!deletedIds.has(item.otherUid)) router.push(`/user/${item.otherUid}`); }} testID={`conv-avatar-${item.otherUid}`}>
                 {item.photo ? (
                   <Image source={{ uri: item.photo }} style={s.avatar} contentFit="cover" />
                 ) : (

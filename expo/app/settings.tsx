@@ -539,7 +539,7 @@ export default function SettingsScreen() {
                         router.replace("/(auth)/login" as never);
                         return;
                       }
-                      Alert.alert("Couldn't delete account", res.message ?? "Please try again later, or email support@hmongdate.com.");
+                      Alert.alert("Couldn't delete account", "Please check your connection and try again, or email support@hmongdate.com.");
                     },
                   },
                 ]

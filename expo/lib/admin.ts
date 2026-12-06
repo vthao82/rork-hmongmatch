@@ -34,6 +34,7 @@ export async function listUsers(): Promise<{ users: AdminUser[]; full: boolean }
   }
 }
 export const setBlocked = (uid: string, blocked: boolean) => httpsCallable(functions, "adminSetBlocked")({ uid, blocked });
+export const deleteMember = (uid: string) => httpsCallable(functions, "adminDeleteUser", { timeout: 120000 })({ uid });
 
 export function useCompEmails(): string[] {
   const [list, setList] = useState<string[]>([]);

@@ -39,7 +39,10 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
   const { byId: liveById } = useAllProfiles();
   const me = auth.currentUser;
   // Prefer live Firestore profile; fall back to mocks during loading or for legacy IDs
-  const pr = (id ? liveById[id] : null) ?? mockProfiles.find(x => x.id === id);
+  const { deletedIds } = useMyMatches();
+  // Member deleted their account: keep the chat readable, but no replies
+  const gone = !!id && deletedIds.has(id) && !liveById[id];
+  const pr = (id ? liveById[id] : null) ?? mockProfiles.find(x => x.id === id) ?? (gone ? { ...mockProfiles[0], id, name: "Deleted member", age: 0, photos: [""], verified: false, isOnline: false } : undefined);
   const { messages, matchId } = useChatMessages(id);
   const activeText = useActiveLabel(id);
   const otherTyping = useOtherTyping(matchId, id);
@@ -332,6 +335,9 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
             onContentSizeChange={() => lr.current?.scrollToEnd({ animated: false })}
           />
         )}
+        {gone ? (
+          <Text style={{ color: "rgba(255,255,255,0.6)", textAlign: "center", padding: 18, paddingBottom: Math.max(ins.bottom, 12) + 24 }} testID="chat-deleted-note">This member deleted their account. You can read past messages but can't reply.</Text>
+        ) : (
         <View style={[s.ir, { paddingBottom: Math.max(ins.bottom, 12) + 24 }]}>
           <TouchableOpacity style={s.videoBtn} onPress={onAttach} disabled={sendingPhoto} testID="attach-photo-btn">
             {sendingPhoto ? <ActivityIndicator size="small" color={Colors.accent} /> : <ImagePlus size={20} color={Colors.accent} />}
@@ -351,6 +357,7 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
             <Send size={20} color={tx.trim() ? "#FFF" : Colors.textTertiary} />
           </TouchableOpacity>
         </View>
+        )}
       </KeyboardAvoidingView>
       <Modal visible={!!reactFor} transparent animationType="fade" onRequestClose={() => setReactFor(null)}>
         <Pressable style={s.rxBackdrop} onPress={() => setReactFor(null)} testID="reaction-backdrop">

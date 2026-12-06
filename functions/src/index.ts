@@ -6,6 +6,8 @@ import { getAuth } from "firebase-admin/auth";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { Expo, ExpoPushMessage } from "expo-server-sdk";
+import { getStorage } from "firebase-admin/storage";
+import * as functionsV1 from "firebase-functions/v1";
 
 initializeApp();
 setGlobalOptions({ region: "us-central1", maxInstances: 10 });
@@ -296,4 +298,67 @@ export const onCompEmailWrite = onDocumentWritten("compEmails/{email}", async (e
   const ref = db.doc(`users/${uid}`);
   if (event.data?.after.exists) await ref.set({ complimentaryUnlimited: true, compSource: "admin-list", compChecked: true }, { merge: true });
   else if ((await ref.get()).get("compSource") === "admin-list") await ref.set({ complimentaryUnlimited: false, compSource: null }, { merge: true });
+});
+
+
+/**
+ * Removes everything a member left behind: photos, profile (with subcollections),
+ * likes/swipes on other members, and event RSVPs. Chats stay for the other person,
+ * marked with deletedUsers so the app shows "Deleted member". Safe to run twice.
+ */
+async function purgeUser(uid: string): Promise<void> {
+  const userRef = db.doc(`users/${uid}`);
+  // Likes/swipes this member left on others, and others' swipes on this member
+  const [mySwipes, likedMe] = await Promise.all([userRef.collection("swipes").get(), userRef.collection("likesReceived").get()]);
+  const cleanup: Promise<unknown>[] = [];
+  mySwipes.forEach((d) => cleanup.push(db.doc(`users/${d.id}/likesReceived/${uid}`).delete()));
+  likedMe.forEach((d) => cleanup.push(db.doc(`users/${d.id}/swipes/${uid}`).delete()));
+  await Promise.allSettled(cleanup);
+
+  // Chats: keep for the other member; remove when nobody is left
+  const matches = await db.collection("matches").where("userIds", "array-contains", uid).get();
+  for (const m of matches.docs) {
+    const deleted = new Set<string>([...((m.get("deletedUsers") as string[] | undefined) ?? []), uid]);
+    const ids = (m.get("userIds") as string[]) ?? [];
+    if (ids.every((x) => deleted.has(x))) await db.recursiveDelete(m.ref);
+    else await m.ref.set({ deletedUsers: FieldValue.arrayUnion(uid) }, { merge: true });
+  }
+
+  const going = await db.collection("events").where("going", "array-contains", uid).get();
+  await Promise.allSettled(going.docs.map((e) => e.ref.update({ going: FieldValue.arrayRemove(uid) })));
+
+  await getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` }).catch((e) => logger.warn("[purge] storage", uid, e));
+  await db.recursiveDelete(userRef);
+  logger.info("[purge] removed", uid);
+}
+
+async function deleteAuthUser(uid: string): Promise<void> {
+  try { await getAuth().deleteUser(uid); } catch (e) {
+    if ((e as { code?: string }).code !== "auth/user-not-found") throw e;
+  }
+}
+
+/** Deleting someone in Firebase Console → Authentication also wipes their profile. */
+export const onAuthUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
+  await purgeUser(user.uid);
+});
+
+/** Admin: permanently delete a member and everything they posted. */
+export const adminDeleteUser = onCall({ timeoutSeconds: 120 }, async (req) => {
+  await requireAdmin(req.auth?.uid);
+  const uid = String(req.data?.uid ?? "");
+  if (!uid || uid === req.auth?.uid) throw new HttpsError("invalid-argument", "Pick another member.");
+  if ((await db.doc(`users/${uid}`).get()).get("isAdmin") === true) throw new HttpsError("failed-precondition", "Remove admin access first.");
+  await purgeUser(uid);
+  await deleteAuthUser(uid);
+  return { ok: true };
+});
+
+/** Member: delete my own account and everything in it. */
+export const deleteMyAccount = onCall({ timeoutSeconds: 120 }, async (req) => {
+  const uid = req.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Sign in first.");
+  await purgeUser(uid);
+  await deleteAuthUser(uid);
+  return { ok: true };
 });

@@ -290,7 +290,7 @@ export function useAllProfiles() {
  * Hook: subscribe to matches involving the current user.
  * Each match doc lives at /matches/{sortedUid1_sortedUid2} with userIds: string[].
  */
-export type MatchInfo = { matchId: string; otherId: string; createdAt: number | null; celebratedBy: string[]; unmatchedBy: string[] };
+export type MatchInfo = { matchId: string; otherId: string; createdAt: number | null; celebratedBy: string[]; unmatchedBy: string[]; deleted: boolean };
 
 export function useMyMatches() {
   const { hidden } = useBlocks();
@@ -319,6 +319,7 @@ export function useMyMatches() {
               createdAt: tsToMillis(r.createdAt),
               celebratedBy: Array.isArray(r.celebratedBy) ? (r.celebratedBy as string[]) : [],
               unmatchedBy: Array.isArray(r.unmatchedBy) ? (r.unmatchedBy as string[]) : [],
+              deleted: Array.isArray(r.deletedUsers) && (r.deletedUsers as string[]).includes(otherId),
             });
           }
         });
@@ -337,7 +338,9 @@ export function useMyMatches() {
   // People I unmatched (Settings → Unmatched people lets me undo)
   const unmatchedByMe = useMemo(() => all.filter((m) => !!uid && m.unmatchedBy.includes(uid) && !hidden.has(m.otherId)), [all, hidden, uid]);
   const matchIds = useMemo(() => matches.map((m) => m.otherId), [matches]);
-  return { matchIds, matches, unmatchedByMe, loading };
+  // Members who deleted their account: their chats stay, shown as "Deleted member"
+  const deletedIds = useMemo(() => new Set(matches.filter((m) => m.deleted).map((m) => m.otherId)), [matches]);
+  return { matchIds, matches, unmatchedByMe, deletedIds, loading };
 }
 
 /** Hook: live list of user ids who liked the current user and haven't been swiped on yet. */

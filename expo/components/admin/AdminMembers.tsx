@@ -4,7 +4,7 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { Search } from "lucide-react-native";
 import Colors from "@/constants/colors";
-import { ago, fmt, setBlocked, type AdminUser } from "@/lib/admin";
+import { ago, fmt, setBlocked, deleteMember, type AdminUser } from "@/lib/admin";
 
 function Badge({ label, tone }: { label: string; tone: "gold" | "red" | "dim" }) {
   return <View style={[a.badge, tone === "gold" ? a.bGold : tone === "red" ? a.bRed : a.bDim]}><Text style={[a.badgeTxt, tone === "gold" && { color: Colors.indigo }]}>{label}</Text></View>;
@@ -18,6 +18,13 @@ function MemberRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
     { text: u.disabled ? "Unblock" : "Block", style: u.disabled ? "default" : "destructive", onPress: async () => {
       setBusy(true);
       try { await setBlocked(u.uid, !u.disabled); onChanged(); } catch (e) { Alert.alert("Couldn't update", e instanceof Error ? e.message : "Try again."); } finally { setBusy(false); }
+    } },
+  ]);
+  const remove = () => Alert.alert("Delete permanently?", `${u.name ?? u.email} and their login, profile, photos and likes will be erased. Their chats stay for the other person as "Deleted member". This can't be undone.`, [
+    { text: "Cancel", style: "cancel" },
+    { text: "Delete permanently", style: "destructive", onPress: async () => {
+      setBusy(true);
+      try { await deleteMember(u.uid); onChanged(); } catch (e) { Alert.alert("Couldn't delete", e instanceof Error ? e.message : "Try again."); } finally { setBusy(false); }
     } },
   ]);
   const activeNow = !!u.lastActive && Date.now() - u.lastActive < 5 * 60000;
@@ -42,6 +49,11 @@ function MemberRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
         {!u.isAdmin ? (
           <TouchableOpacity style={[a.ghost, !u.disabled && a.danger]} onPress={toggle} disabled={busy} testID={`admin-block-${u.uid}`}>
             <Text style={[a.ghostTxt, !u.disabled && { color: "#FFF" }]}>{busy ? "…" : u.disabled ? "Unblock" : "Block"}</Text>
+          </TouchableOpacity>
+        ) : null}
+        {!u.isAdmin ? (
+          <TouchableOpacity style={a.ghost} onPress={remove} disabled={busy} testID={`admin-delete-${u.uid}`}>
+            <Text style={[a.ghostTxt, { color: "#FF8A8A" }]}>Delete</Text>
           </TouchableOpacity>
         ) : null}
       </View>
