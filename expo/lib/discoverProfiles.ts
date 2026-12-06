@@ -216,7 +216,7 @@ export function useDiscoverProfiles() {
         const row = d.data();
         // Require at least one photo so swipe cards look right
         const hasPhotos = Array.isArray(row.photos) && row.photos.some((u: unknown) => typeof u === "string" && /^https?:\/\//i.test(u));
-        if (!hasPhotos || row.blockedByAdmin === true) return;
+        if (!hasPhotos || row.blockedByAdmin === true || row.isAdmin === true) return;
         list.push(rowToProfile(d.id, row));
       });
 
@@ -260,7 +260,11 @@ export function useAllProfiles() {
     try {
       const snap = await getDocs(collection(db, "users"));
       const map: Record<string, Profile> = {};
+      const myUid = auth.currentUser?.uid;
+      const iAmAdmin = snap.docs.some((d) => d.id === myUid && d.data().isAdmin === true);
       snap.forEach((d) => {
+        // Admin accounts are staff-only: hidden from members everywhere
+        if (d.data().isAdmin === true && d.id !== myUid && !iAmAdmin) return;
         map[d.id] = rowToProfile(d.id, d.data());
       });
       setById(map);
