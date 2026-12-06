@@ -216,7 +216,7 @@ export function useDiscoverProfiles() {
         const row = d.data();
         // Require at least one photo so swipe cards look right
         const hasPhotos = Array.isArray(row.photos) && row.photos.some((u: unknown) => typeof u === "string" && /^https?:\/\//i.test(u));
-        if (!hasPhotos || row.blockedByAdmin === true || row.isAdmin === true) return;
+        if (!hasPhotos || row.blockedByAdmin === true || row.isAdmin === true || row.hiddenFromMembers === true) return;
         list.push(rowToProfile(d.id, row));
       });
 
@@ -264,7 +264,7 @@ export function useAllProfiles() {
       const iAmAdmin = snap.docs.some((d) => d.id === myUid && d.data().isAdmin === true);
       snap.forEach((d) => {
         // Admin accounts are staff-only: hidden from members everywhere
-        if (d.data().isAdmin === true && d.id !== myUid && !iAmAdmin) return;
+        if ((d.data().isAdmin === true || d.data().hiddenFromMembers === true) && d.id !== myUid && !iAmAdmin) return;
         map[d.id] = rowToProfile(d.id, d.data());
       });
       setById(map);
