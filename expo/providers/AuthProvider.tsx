@@ -1,3 +1,4 @@
+import { appleSignIn } from "@/lib/appleSignIn";
 import createContextHook from "@nkzw/create-context-hook";
 import { useEffect, useState, useCallback } from "react";
 import {
@@ -71,12 +72,7 @@ export const [AuthProvider, useAuth] = createContextHook<AuthState>(() => {
 
   const signInWithGoogle = useCallback(() => googleSignIn(), []);
 
-  const signInWithApple = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-    return {
-      ok: false,
-      error: "Apple Sign-In is coming soon. Please use email and password for now.",
-    };
-  }, []);
+  const signInWithApple = useCallback(() => appleSignIn(), []);
 
   const signInWithEmail = useCallback(
     async (email: string, password: string): Promise<EmailSignInResult> => {

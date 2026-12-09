@@ -25,6 +25,14 @@ const TERMS_URL = `${LEGAL_BASE}/terms.html`;
 const PRIVACY_URL = `${LEGAL_BASE}/privacy.html`;
 const COOKIES_URL = `${LEGAL_BASE}/cookies.html`;
 
+function AppleLogo() {
+  return (
+    <Svg width={17} height={20} viewBox="0 0 814 1000">
+      <Path fill="#FFFFFF" d="M788 341c-6 4-108 62-108 190 0 148 130 200 134 202-1 3-21 72-69 142-43 62-88 124-156 124s-86-40-165-40c-77 0-104 41-166 41s-106-57-156-127C44 791 0 669 0 553c0-186 121-285 240-285 63 0 116 42 156 42 38 0 97-44 169-44 27 0 126 2 191 75zM565 167c30-35 51-84 51-133 0-7-1-14-2-19-48 2-106 32-140 72-27 31-53 80-53 130 0 8 1 15 2 18 3 1 9 1 14 1 43 0 97-29 128-69z" />
+    </Svg>
+  );
+}
+
 function GoogleG() {
   return (
     <Svg width={18} height={18} viewBox="0 0 48 48">
@@ -364,7 +372,12 @@ export default function LoginScreen() {
                 left={busy ? <ActivityIndicator size="small" color={Colors.offwhite} /> : <GoogleG />}
                 testID="continue-google"
               />
-              {appleOk ? <AppleButton onPress={() => void onApple()} /> : null}
+              {appleOk && Platform.OS === "ios" ? <AppleButton onPress={() => void onApple()} /> : null}
+              {appleOk && Platform.OS !== "ios" ? (
+                <View style={{ marginTop: 12 }}>
+                  <PillButton label="Continue with Apple" onPress={() => void onApple()} variant="dark" left={<AppleLogo />} testID="continue-apple" />
+                </View>
+              ) : null}
               <Text style={s.fine}>
                 By tapping Continue you agree to our{" "}
                 <Text style={s.link} onPress={() => Linking.openURL(TERMS_URL).catch(() => {})}>Terms</Text>

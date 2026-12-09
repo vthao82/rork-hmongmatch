@@ -46,6 +46,13 @@
     ],
     "rewrites": [
       {
+        "source": "/auth/apple/callback",
+        "function": {
+          "functionId": "appleAuthCallback",
+          "region": "us-central1"
+        }
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

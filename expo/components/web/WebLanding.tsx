@@ -175,7 +175,7 @@ export default function WebLanding() {
           <View style={s.bandShade} />
           <View style={s.bandInner}>
             <Text style={[s.h2, { fontSize: wide ? 48 : 32, textAlign: "center" }]}>Your people are already here.</Text>
-            <Text style={s.bandSub}>Free members get daily likes and messages. Upgrade to Unlimited on the web, Google Play or the App Store, and it follows you everywhere you sign in.</Text>
+            <Text style={s.bandSub}>Free members get daily likes and messages. Upgrade to Unlimited in the Android app (iPhone app coming soon), and it follows you everywhere you sign in, including this website.</Text>
             <TouchableOpacity style={[s.cta, { alignSelf: "center", marginTop: 26 }]} onPress={login} testID="landing-get-started"><Text style={s.ctaTxt}>Start for free</Text></TouchableOpacity>
           </View>
         </View>

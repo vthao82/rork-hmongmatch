@@ -1,7 +1,7 @@
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { setGlobalOptions, logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
 import { getAuth } from "firebase-admin/auth";
 import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
@@ -361,4 +361,17 @@ export const deleteMyAccount = onCall({ timeoutSeconds: 120 }, async (req) => {
   await purgeUser(uid);
   await deleteAuthUser(uid);
   return { ok: true };
+});
+
+/** Sign in with Apple on Android: Apple posts the result here, we hand it back to the app. */
+export const appleAuthCallback = onRequest(async (req, res) => {
+  const src = (req.method === "POST" ? req.body : req.query) ?? {};
+  const pick = (k: string) => (typeof src[k] === "string" ? (src[k] as string) : "");
+  const params = new URLSearchParams();
+  for (const k of ["id_token", "code", "state", "user", "error"]) if (pick(k)) params.set(k, pick(k));
+  const target = `rork-app://apple-auth?${params.toString()}`;
+  const href = target.replace(/"/g, "&quot;");
+  res.set("Cache-Control", "no-store");
+  res.set("Location", target);
+  res.status(303).send(`<!doctype html><meta name="viewport" content="width=device-width"><p style="font-family:sans-serif;text-align:center;margin-top:40px"><a href="${href}">Tap to return to Hmong Date</a></p>`);
 });

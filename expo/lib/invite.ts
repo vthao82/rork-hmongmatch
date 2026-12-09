@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Share } from "react-native";
+import { Share, Platform } from "react-native";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/providers/AuthProvider";
@@ -8,9 +8,11 @@ export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com
 export const FRIENDS_PER_REWARD = 3;
 
 export async function shareInvite(code?: string | null): Promise<void> {
-  const message = `Join me on Hmong Date — the dating app made for Hmong singles.${code ? ` Use my invite code ${code} when you sign up.` : ""} Download it here: ${PLAY_STORE_URL}`;
+  // iPhone shares the website (Apple rejects links to other app stores)
+  const link = Platform.OS === "ios" ? "https://hmongdate.com" : PLAY_STORE_URL;
+  const message = `Join me on Hmong Date — the dating app made for Hmong singles.${code ? ` Use my invite code ${code} when you sign up.` : ""} Download it here: ${link}`;
   try {
-    await Share.share({ title: "Join me on Hmong Date", message, url: PLAY_STORE_URL });
+    await Share.share({ title: "Join me on Hmong Date", message, url: link });
   } catch (e) {
     console.log("[invite] share failed", e);
   }

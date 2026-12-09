@@ -8,6 +8,7 @@ import { httpsCallable } from "firebase/functions";
 
 import { auth, functions } from "@/lib/firebase";
 import { forgetRevenueCatUser } from "@/lib/revenuecat";
+import { revokeAppleIfLinked } from "@/lib/appleSignIn";
 
 export type DeleteAccountResult =
   | { ok: true }
@@ -15,6 +16,7 @@ export type DeleteAccountResult =
 
 export async function deleteMyAccount(): Promise<DeleteAccountResult> {
   if (!auth.currentUser) return { ok: false, code: "not-signed-in" };
+  await revokeAppleIfLinked();
   try {
     await httpsCallable(functions, "deleteMyAccount", { timeout: 120000 })({});
   } catch (e) {
