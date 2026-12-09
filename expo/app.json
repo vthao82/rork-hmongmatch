@@ -36,7 +36,7 @@
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#320411"
+        "backgroundColor": "#390613"
       },
       "package": "com.hmongdate.app",
       "intentFilters": [
