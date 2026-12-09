@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import BootSplash from "@/components/BootSplash";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -66,6 +67,7 @@ export default function AppContent() {
                 <GestureHandlerRootView style={{ flex: 1 }}>
                   <StatusBar style="light" />
                   <WebFrame><RootLayoutNav /></WebFrame>
+                  <BootSplash />
                 </GestureHandlerRootView>
               </LikesProvider>
             </TierProvider>
