@@ -184,7 +184,7 @@ export default function ProfileScreen() {
             { label: "Dislikes", free: "10/day" },
             { label: "Rewinds", free: "10/day" },
             { label: "Chat", free: "Match only" },
-            { label: "Interest Access", free: "Relationship Goals 10/day" },
+            { label: "Interest Access", free: "Limited" },
             { label: "Profile Boost", free: "1/month", paid: "2/month" },
           ].map(r => (
             <View key={r.label} style={s.compareRow} testID={`compare-row-${r.label.toLowerCase().replace(/\s+/g, "-")}`}>

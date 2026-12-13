@@ -22,10 +22,10 @@ export default function PromptsStep() {
     <OnboardingScreen
       step={19}
       total={21}
-      footer={<PillButton label={answered ? "Next" : "Answer at least 1 prompt"} onPress={onNext} disabled={!answered} variant="light" testID="prompts-next" />}
+      footer={<PillButton label={answered ? "Next" : "Skip for now"} onPress={onNext} variant="light" testID="prompts-next" />}
     >
       <Text style={s.head}>Show your personality</Text>
-      <Text style={s.sub}>Answer at least 1 prompt (up to 3). People can like or comment on your answers, which starts better conversations.</Text>
+      <Text style={s.sub}>Optional: answer up to 3 prompts so people get to know you. You can skip this and add them later from your profile.</Text>
       <PromptsEditor value={prompts} onChange={setPrompts} />
     </OnboardingScreen>
   );

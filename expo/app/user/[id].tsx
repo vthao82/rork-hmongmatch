@@ -226,7 +226,7 @@ export default function UserProfileScreen() {
           {p.bio ? (
             <View style={[s.glass, s.se]}><Text style={s.st}>ABOUT</Text><Text style={s.bt}>{p.bio}</Text></View>
           ) : null}
-          <PromptCards prompts={p.prompts} name={p.name} dark onLike={isMe ? undefined : (c) => onLike(c)} />
+          <PromptCards prompts={p.prompts} name={p.name} dark />
           <View style={s.se}>
             <Text style={[s.st, { marginLeft: 4 }]}>DETAILS</Text>
             <View style={[s.glass, s.dc]}>

@@ -163,7 +163,7 @@ export default function ProfileStackScreen() {
           {profile.bio ? (
             <View style={[s.glass, s.se]}><Text style={s.st}>ABOUT</Text><Text style={s.bt}>{profile.bio}</Text></View>
           ) : null}
-          <PromptCards prompts={profile.prompts} name={profile.name} dark onLike={(c) => onLike(c)} />
+          <PromptCards prompts={profile.prompts} name={profile.name} dark />
           <View style={s.se}>
             <Text style={[s.st, { marginLeft: 4 }]}>DETAILS</Text>
             <View style={[s.glass, s.dc]}>
