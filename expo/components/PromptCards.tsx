@@ -40,7 +40,7 @@ const s = StyleSheet.create({
   q: { fontSize: 13, fontWeight: "700" as const, color: Colors.textSecondary },
   a: { fontSize: 13, fontWeight: "700" as const, color: Colors.textSecondary, marginTop: 6, lineHeight: 19 },
   cardDark: { backgroundColor: "rgba(255,255,255,0.08)", borderColor: "rgba(212,168,67,0.4)" },
-  qDark: { color: Colors.goldLight },
-  aDark: { color: Colors.goldLight },
+  qDark: { color: "rgba(255,255,255,0.75)", fontSize: 13 },
+  aDark: { color: "#FFF", fontSize: 15, fontWeight: "600" as const, lineHeight: 22 },
   heart: { position: "absolute", right: 12, bottom: 12, width: 38, height: 38, borderRadius: 19, backgroundColor: "#FFF", alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "#f0e6d8" },
 });

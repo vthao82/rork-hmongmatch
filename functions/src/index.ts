@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { setGlobalOptions, logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
@@ -96,11 +97,12 @@ export const onLike = onDocumentCreated("users/{uid}/likesReceived/{likerId}", a
 const FRIENDS_PER_REWARD = 3;
 const REWARD_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Unique, readable invite code like VANG4821. */
-async function createInviteCode(uid: string, clan: unknown): Promise<string> {
-  const prefix = (typeof clan === "string" ? clan : "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4) || "HMNG";
+const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+/** Unique random invite code like K7RX4MPA (no look-alike letters, nothing about the member). */
+async function createInviteCode(uid: string): Promise<string> {
   for (let i = 0; i < 20; i++) {
-    const code = `${prefix}${Math.floor(1000 + Math.random() * 9000)}`;
+    const code = Array.from(randomBytes(8), (b) => CODE_CHARS[b % CODE_CHARS.length]).join("");
     const ref = db.doc(`invites/${code}`);
     const ok = await db.runTransaction(async (tx) => {
       if ((await tx.get(ref)).exists) return false;
@@ -135,7 +137,7 @@ export const onUserWrite = onDocumentWritten("users/{uid}", async (event) => {
 
   if (!after.inviteCode) {
     try {
-      await userRef.update({ inviteCode: await createInviteCode(uid, after.clan) });
+      await userRef.update({ inviteCode: await createInviteCode(uid) });
     } catch (e) {
       logger.error("invite code failed", { uid, e });
     }

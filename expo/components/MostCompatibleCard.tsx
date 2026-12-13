@@ -10,7 +10,8 @@ import { useAllProfiles, passesPrefs, useSeePrefs, useMyMatches } from "@/lib/di
 import { useOnboarding } from "@/providers/OnboardingProvider";
 import { useBlocks } from "@/providers/BlockProvider";
 import { bestPick, compatibility, pickPeriod } from "@/lib/compatibility";
-import { auth, db } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
+import { useUid } from "@/lib/useUid";
 
 type Saved = { period: number; pickId: string | null; recent: string[] };
 const KEY = "mostCompatible";
@@ -32,7 +33,7 @@ export default function MostCompatibleCard() {
   const { data } = useOnboarding();
   const { hidden } = useBlocks();
   const { matches } = useMyMatches();
-  const myUid = auth.currentUser?.uid;
+  const myUid = useUid();
   const prefs = useSeePrefs();
   const swiped = useSwipedIds(myUid);
   const [saved, setSaved] = useState<Saved | null>(null);

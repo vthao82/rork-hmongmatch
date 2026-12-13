@@ -61,19 +61,28 @@ function MemberRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
   );
 }
 
-export function AdminMembers({ users, onChanged }: { users: AdminUser[]; onChanged: () => void }) {
+type Filter = { id: string; label: string; test: (u: AdminUser) => boolean };
+
+export function AdminMembers({ users, onChanged, filter, onClearFilter }: { users: AdminUser[]; onChanged: () => void; filter?: Filter | null; onClearFilter?: () => void }) {
   const [q, setQ] = useState<string>("");
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return users.filter((u) => !t || (u.name ?? "").toLowerCase().includes(t) || (u.email ?? "").toLowerCase().includes(t)).sort((x, y) => y.createdAt - x.createdAt);
-  }, [users, q]);
+    return users
+      .filter((u) => (!filter || filter.test(u)) && (!t || (u.name ?? "").toLowerCase().includes(t) || (u.email ?? "").toLowerCase().includes(t)))
+      .sort((x, y) => y.createdAt - x.createdAt);
+  }, [users, q, filter]);
   return (
     <View testID="admin-members">
       <View style={a.search}>
         <Search size={18} color="rgba(255,255,255,0.6)" />
         <TextInput style={a.searchInput} value={q} onChangeText={setQ} placeholder="Search by name or email" placeholderTextColor="rgba(255,255,255,0.45)" autoCapitalize="none" testID="admin-search" />
       </View>
-      <Text style={a.count}>{list.length} of {users.length} members · newest first</Text>
+      {filter && filter.id !== "all" ? (
+        <TouchableOpacity style={a.chip} onPress={onClearFilter} testID="admin-filter-chip">
+          <Text style={a.chipTxt}>Showing: {filter.label}  ✕</Text>
+        </TouchableOpacity>
+      ) : null}
+      <Text style={a.count} testID="admin-members-count">{list.length} of {users.length} members · newest first</Text>
       {list.map((u) => <MemberRow key={u.uid} u={u} onChanged={onChanged} />)}
     </View>
   );
@@ -97,5 +106,7 @@ export const a = StyleSheet.create({
   badgeTxt: { color: "#FFF", fontSize: 11, fontWeight: "800" as const },
   ghost: { borderWidth: 1, borderColor: "rgba(255,255,255,0.35)", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, alignItems: "center" },
   danger: { backgroundColor: Colors.nope, borderColor: Colors.nope },
+  chip: { alignSelf: "flex-start", backgroundColor: Colors.gold, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7, marginTop: 10 },
+  chipTxt: { color: Colors.indigo, fontWeight: "800" as const, fontSize: 13 },
   ghostTxt: { color: "#FFF", fontWeight: "700" as const, fontSize: 12 },
 });

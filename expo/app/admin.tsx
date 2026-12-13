@@ -14,33 +14,46 @@ type Tab = "overview" | "members" | "unlimited" | "errors";
 const TABS: { id: Tab; label: string }[] = [{ id: "overview", label: "Overview" }, { id: "members", label: "Members" }, { id: "unlimited", label: "Unlimited list" }, { id: "errors", label: "Error log" }];
 const DAY = 864e5;
 
-function Stat({ n, label }: { n: number | string; label: string }) {
-  return <View style={s.stat}><Text style={s.statN}>{n}</Text><Text style={s.statL}>{label}</Text></View>;
+export type MemberFilter = { id: string; label: string; test: (u: AdminUser) => boolean };
+const ago = (u: AdminUser, ms: number) => !!u.lastActive && Date.now() - u.lastActive < ms;
+const FILTERS: MemberFilter[] = [
+  { id: "all", label: "Accounts", test: () => true },
+  { id: "finished", label: "Finished profiles", test: (u) => u.onboarded },
+  { id: "new", label: "New this week", test: (u) => Date.now() - u.createdAt < 7 * DAY },
+  { id: "today", label: "Active today", test: (u) => ago(u, DAY) },
+  { id: "week", label: "Active this week", test: (u) => ago(u, 7 * DAY) },
+  { id: "unlimited", label: "Unlimited", test: (u) => u.unlimited },
+  { id: "blocked", label: "Blocked", test: (u) => u.disabled },
+  { id: "inviters", label: "Invited friends", test: (u) => (u.referralCount || 0) > 0 },
+];
+const UNFINISHED: MemberFilter = { id: "unfinished", label: "Profile not finished", test: (u) => !u.onboarded };
+
+function Stat({ n, label, onPress, id }: { n: number | string; label: string; onPress: () => void; id: string }) {
+  return (
+    <TouchableOpacity style={s.stat} onPress={onPress} activeOpacity={0.8} testID={`admin-stat-${id}`}>
+      <Text style={s.statN}>{n}</Text><Text style={s.statL}>{label} ›</Text>
+    </TouchableOpacity>
+  );
 }
 
-function Overview({ users, pending, errors, onGo }: { users: AdminUser[]; pending: number; errors: number; onGo: (t: Tab | "events") => void }) {
-  const now = Date.now();
-  const real = users.filter((u) => u.onboarded);
+function Overview({ users, pending, errors, onGo, onFilter }: { users: AdminUser[]; pending: number; errors: number; onGo: (t: Tab | "events") => void; onFilter: (f: MemberFilter) => void }) {
+  const unfinished = users.filter(UNFINISHED.test).length;
   const tips = [
-    pending > 0 ? { t: `${pending} events or card ideas waiting for your review`, go: "events" as const } : null,
-    errors > 0 ? { t: `${errors} app errors recorded; check what they mean`, go: "errors" as const } : null,
-    users.some((u) => !u.onboarded) ? { t: `${users.filter((u) => !u.onboarded).length} sign-ups never finished their profile (includes Google test bots)`, go: "members" as const } : null,
-  ].filter(Boolean) as { t: string; go: Tab | "events" }[];
+    pending > 0 ? { t: `${pending} events or card ideas waiting for your review`, go: () => onGo("events"), id: "events" } : null,
+    errors > 0 ? { t: `${errors} app errors recorded; check what they mean`, go: () => onGo("errors"), id: "errors" } : null,
+    unfinished > 0 ? { t: `${unfinished} sign-up${unfinished === 1 ? "" : "s"} never finished their profile (includes Google test bots)`, go: () => onFilter(UNFINISHED), id: "unfinished" } : null,
+  ].filter(Boolean) as { t: string; go: () => void; id: string }[];
   return (
     <View testID="admin-overview">
       <View style={s.stats}>
-        <Stat n={users.length} label="Accounts" />
-        <Stat n={real.length} label="Finished profiles" />
-        <Stat n={users.filter((u) => now - u.createdAt < 7 * DAY).length} label="New this week" />
-        <Stat n={users.filter((u) => u.lastActive && now - u.lastActive < DAY).length} label="Active today" />
-        <Stat n={users.filter((u) => u.lastActive && now - u.lastActive < 7 * DAY).length} label="Active this week" />
-        <Stat n={users.filter((u) => u.unlimited).length} label="Unlimited" />
-        <Stat n={users.filter((u) => u.disabled).length} label="Blocked" />
-        <Stat n={users.reduce((t, u) => t + (u.referralCount || 0), 0)} label="Friends invited" />
+        {FILTERS.map((f) => (
+          <Stat key={f.id} id={f.id} label={f.id === "inviters" ? "Friends invited" : f.label} onPress={() => onFilter(f)}
+            n={f.id === "inviters" ? users.reduce((t, u) => t + (u.referralCount || 0), 0) : users.filter(f.test).length} />
+        ))}
       </View>
       <Text style={s.h2}>Needs your attention</Text>
       {tips.length === 0 ? <Text style={s.muted}>All caught up.</Text> : tips.map((x) => (
-        <TouchableOpacity key={x.t} style={s.tip} onPress={() => onGo(x.go)} testID={`admin-tip-${x.go}`}><Text style={s.tipTxt}>{x.t}</Text><Text style={s.tipGo}>Open →</Text></TouchableOpacity>
+        <TouchableOpacity key={x.id} style={s.tip} onPress={x.go} testID={`admin-tip-${x.id}`}><Text style={s.tipTxt}>{x.t}</Text><Text style={s.tipGo}>Open →</Text></TouchableOpacity>
       ))}
     </View>
   );
@@ -50,6 +63,7 @@ export default function AdminScreen() {
   const router = useRouter();
   const isAdmin = useIsAdmin();
   const [tab, setTab] = useState<Tab>("overview");
+  const [filter, setFilter] = useState<MemberFilter | null>(null);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [err, setErr] = useState<string>("");
   const [partial, setPartial] = useState(false);
@@ -77,7 +91,7 @@ export default function AdminScreen() {
         <ScrollView contentContainerStyle={[s.scroll, WEB_READABLE, { maxWidth: 900 }]} keyboardShouldPersistTaps="handled" testID="admin-screen">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {TABS.map((x) => (
-              <TouchableOpacity key={x.id} style={[s.tab, tab === x.id && s.tabOn]} onPress={() => setTab(x.id)} testID={`admin-tab-${x.id}`}>
+              <TouchableOpacity key={x.id} style={[s.tab, tab === x.id && s.tabOn]} onPress={() => { setTab(x.id); setFilter(null); }} testID={`admin-tab-${x.id}`}>
                 <Text style={[s.tabTxt, tab === x.id && s.tabTxtOn]}>{x.label}{x.id === "errors" && errors.length ? ` (${errors.length})` : ""}</Text>
               </TouchableOpacity>
             ))}
@@ -85,8 +99,8 @@ export default function AdminScreen() {
           <View style={{ marginTop: 18 }}>
             {partial && tab !== "errors" ? <Text style={[s.muted, { fontSize: 12, marginBottom: 12 }]} testID="admin-partial-note">Showing members from the database. Last sign-in dates appear once the admin sign-in tool is reachable.</Text> : null}
             {tab === "errors" ? <AdminErrors /> : tab === "unlimited" ? <AdminUnlimited users={users ?? []} /> : err ? <Text style={s.muted} testID="admin-load-error">{err}</Text> : !users ? <ActivityIndicator color="#FFF" /> : tab === "overview" ? (
-              <Overview users={users} pending={pendingEvents.length + pendingCards.length} errors={errors.length} onGo={(t) => (t === "events" ? router.push("/events") : setTab(t))} />
-            ) : <AdminMembers users={users} onChanged={load} />}
+              <Overview users={users} pending={pendingEvents.length + pendingCards.length} errors={errors.length} onGo={(t) => (t === "events" ? router.push("/events") : setTab(t))} onFilter={(f) => { setFilter(f); setTab("members"); }} />
+            ) : <AdminMembers users={users} onChanged={load} filter={filter} onClearFilter={() => setFilter(null)} />}
           </View>
         </ScrollView>
       </View>

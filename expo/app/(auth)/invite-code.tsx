@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TextInput } from "react-native";
 import { router } from "expo-router";
 import { Gift, CheckCircle2 } from "lucide-react-native";
@@ -8,6 +8,7 @@ import OnboardingScreen from "@/components/onboarding/OnboardingScreen";
 import PillButton from "@/components/onboarding/PillButton";
 import { useOnboarding } from "@/providers/OnboardingProvider";
 import { auth, db } from "@/lib/firebase";
+import { getPendingInvite } from "@/lib/invite";
 
 export default function InviteCodeStep() {
   const { data, update } = useOnboarding();
@@ -16,10 +17,26 @@ export default function InviteCodeStep() {
   const [error, setError] = useState<string | null>(null);
   const [ok, setOk] = useState<boolean>(!!data.referredByCode);
 
+  const [fromLink, setFromLink] = useState<boolean>(false);
+
   const go = () => router.push("/(auth)/location");
+
+  // Code from an invite link: fill it in and check it automatically
+  useEffect(() => {
+    if (data.referredByCode) return;
+    void getPendingInvite().then(async (c) => {
+      if (!c) return;
+      setCode(c); setFromLink(true);
+      try {
+        const snap = await getDoc(doc(db, "invites", c));
+        if (snap.exists() && snap.data().uid !== auth.currentUser?.uid) { update({ referredByCode: c }); setOk(true); }
+      } catch {}
+    });
+  }, []);
 
   const apply = async () => {
     const c = code.trim().toUpperCase();
+    if (ok && c === data.referredByCode) { go(); return; }
     if (!c) { update({ referredByCode: undefined }); go(); return; }
     setChecking(true); setError(null);
     try {
@@ -42,7 +59,7 @@ export default function InviteCodeStep() {
       total={21}
       footer={
         <View style={{ gap: 10 }}>
-          <PillButton label={code.trim() ? "Apply code" : "Skip"} onPress={apply} loading={checking} variant="light" testID="invite-code-next" />
+          <PillButton label={ok ? "Continue" : code.trim() ? "Apply code" : "Skip"} onPress={apply} loading={checking} variant="light" testID="invite-code-next" />
         </View>
       }
     >
@@ -52,7 +69,7 @@ export default function InviteCodeStep() {
       <TextInput
         value={code}
         onChangeText={(v) => { setCode(v.toUpperCase()); setError(null); setOk(false); }}
-        placeholder="e.g. VANG4821"
+        placeholder="e.g. K7RX4MPA"
         placeholderTextColor="rgba(245,240,235,0.35)"
         autoCapitalize="characters"
         autoCorrect={false}
@@ -61,7 +78,7 @@ export default function InviteCodeStep() {
         testID="invite-code-input"
       />
       {error ? <Text style={s.err} testID="invite-code-error">{error}</Text> : null}
-      {ok ? <View style={s.okRow}><CheckCircle2 size={16} color={Colors.like} /><Text style={s.okText}>Code applied</Text></View> : null}
+      {ok ? <View style={s.okRow} testID="invite-code-applied"><CheckCircle2 size={16} color={Colors.like} /><Text style={s.okText}>{fromLink ? "Code from your invite link applied" : "Code applied"}</Text></View> : null}
     </OnboardingScreen>
   );
 }

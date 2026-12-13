@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { View, Text, TextInput, StyleSheet, Animated, Easing, Platform, Linking, Alert, ActivityIndicator, KeyboardAvoidingView, Pressable, ScrollView } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import Svg, { Path } from "react-native-svg";
 import { Mail, CheckCircle, Check } from "lucide-react-native";
 import Colors from "@/constants/colors";
@@ -52,7 +52,8 @@ export default function LoginScreen() {
   // Same size as the landing page logo
   const logoW = Platform.OS === "web" ? Math.min(window.innerWidth * 0.36, 540) : 0;
   const [busy, setBusy] = useState<boolean>(false);
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const { mode: startMode } = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<"signin" | "signup">(startMode === "signup" ? "signup" : "signin");
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);

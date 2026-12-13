@@ -18,6 +18,7 @@ import {
 import { db, auth } from "@/lib/firebase";
 import { useMyMatches } from "@/lib/discoverProfiles";
 import { uploadPhotoAsync, newPhotoId } from "@/lib/photoUpload";
+import { useUid } from "@/lib/useUid";
 
 /** Deterministic match id for two users (sorted, joined by `_`). */
 export function getMatchId(uidA: string, uidB: string): string {
@@ -57,6 +58,23 @@ function rowToMessage(id: string, row: DocumentData, myUid: string): ChatMessage
   };
 }
 
+/** Conversations I deleted "just for me": otherUid -> time deleted (ms). Newer messages bring the chat back. */
+export function useHiddenChats(): Record<string, number> {
+  const uid = useUid();
+  const [map, setMap] = useState<Record<string, number>>({});
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(doc(db, "users", uid, "private", "hiddenChats"), (s) => setMap((s.data() as Record<string, number>) ?? {}), () => {});
+  }, [uid]);
+  return map;
+}
+
+export async function hideChat(otherUid: string): Promise<void> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) return;
+  await setDoc(doc(db, "users", uid, "private", "hiddenChats"), { [otherUid]: Date.now() }, { merge: true });
+}
+
 /** Subscribe to messages for a chat (between current user and otherUid). */
 export function useChatMessages(otherUid: string | undefined | null) {
   const me = auth.currentUser;
@@ -64,6 +82,7 @@ export function useChatMessages(otherUid: string | undefined | null) {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState<boolean>(!!matchId);
+  const hiddenAt = useHiddenChats()[otherUid ?? ""] ?? 0;
 
   useEffect(() => {
     if (!matchId || !me) {
@@ -94,7 +113,8 @@ export function useChatMessages(otherUid: string | undefined | null) {
     return () => unsub();
   }, [matchId, me?.uid]);
 
-  return { messages, matchId, loading };
+  const visible = useMemo(() => (hiddenAt ? messages.filter((m) => m.createdAt === null || m.createdAt > hiddenAt) : messages), [messages, hiddenAt]);
+  return { messages: visible, matchId, loading };
 }
 
 /** Send a message to the chat with `otherUid`. */
@@ -196,7 +216,8 @@ export type ChatThread = {
  */
 export function useChatThreads(): { threads: ChatThread[]; loading: boolean } {
   const me = auth.currentUser;
-  const { matchIds, loading: loadingMatches } = useMyMatches();
+  const { matchIds, matches, loading: loadingMatches } = useMyMatches();
+  const hidden = useHiddenChats();
   const [byOther, setByOther] = useState<Record<string, ChatThread>>({});
 
   // Reset map when match list changes (to drop stale entries)
@@ -239,7 +260,8 @@ export function useChatThreads(): { threads: ChatThread[]; loading: boolean } {
             const msg = rowToMessage(d.id, row, me.uid);
             if (idx === 0) {
               lastMessage = msg.image ? (msg.senderId === me.uid ? "You sent a photo" : "Sent a photo") : msg.text;
-              lastMessageAt = msg.createdAt;
+              // Just-sent messages have no server time yet: treat as now so they jump to the top
+              lastMessageAt = msg.createdAt ?? Date.now();
             }
             if (!msg.read && msg.senderId !== me.uid) unread++;
             idx++;
@@ -265,12 +287,14 @@ export function useChatThreads(): { threads: ChatThread[]; loading: boolean } {
   }, [matchIds.join("|"), me?.uid]);
 
   const threads = useMemo(() => {
-    return Object.values(byOther).sort((a, b) => {
-      const ta = a.lastMessageAt ?? 0;
-      const tb = b.lastMessageAt ?? 0;
-      return tb - ta;
-    });
-  }, [byOther]);
+    const matchedAt: Record<string, number> = {};
+    matches.forEach((m) => { matchedAt[m.otherId] = m.createdAt ?? 0; });
+    const when = (t: ChatThread) => t.lastMessageAt ?? matchedAt[t.otherUid] ?? 0;
+    // Newest conversation first; chats I deleted stay hidden until a newer message arrives
+    return Object.values(byOther)
+      .filter((t) => !hidden[t.otherUid] || (t.lastMessageAt ?? 0) > hidden[t.otherUid])
+      .sort((a, b) => when(b) - when(a));
+  }, [byOther, matches, hidden]);
 
   return { threads, loading: loadingMatches };
 }

@@ -21,6 +21,8 @@ import type { Profile } from "@/mocks/profiles";
 import { useBlocks } from "@/providers/BlockProvider";
 import { useOnboarding } from "@/providers/OnboardingProvider";
 import { tsToMillis, isActiveNow, activeLabel } from "@/lib/presence";
+import { useUid } from "@/lib/useUid";
+import { useIsAdmin } from "@/lib/events";
 
 const QUEUE_LIMIT = 500;
 
@@ -154,6 +156,7 @@ function sortByLocation(list: Profile[], myCity: string | null, myState: string 
  */
 export function useDiscoverProfiles() {
   const { hidden } = useBlocks();
+  const authUid = useUid();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -229,11 +232,11 @@ export function useDiscoverProfiles() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authUid]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (authUid) load();
+  }, [load, authUid]);
 
   const prefs = useSeePrefs();
   const visible = useMemo(() => {
@@ -252,33 +255,34 @@ export function useDiscoverProfiles() {
  */
 export function useAllProfiles() {
   const { hidden } = useBlocks();
-  const [byId, setById] = useState<Record<string, Profile>>({});
+  const authUid = useUid();
+  const iAmAdmin = useIsAdmin();
+  const [rows, setRows] = useState<{ p: Profile; staff: boolean }[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       const snap = await getDocs(collection(db, "users"));
-      const map: Record<string, Profile> = {};
-      const myUid = auth.currentUser?.uid;
-      const iAmAdmin = snap.docs.some((d) => d.id === myUid && d.data().isAdmin === true);
-      snap.forEach((d) => {
-        // Admin accounts are staff-only: hidden from members everywhere
-        if ((d.data().isAdmin === true || d.data().hiddenFromMembers === true) && d.id !== myUid && !iAmAdmin) return;
-        map[d.id] = rowToProfile(d.id, d.data());
-      });
-      setById(map);
+      setRows(snap.docs.map((d) => ({ p: rowToProfile(d.id, d.data()), staff: d.data().isAdmin === true || d.data().hiddenFromMembers === true })));
     } catch (e) {
       console.log("[useAllProfiles] error", e);
-      setById({});
+      setRows([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [authUid]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (authUid) load();
+  }, [load, authUid]);
+
+  // Admin and review accounts are staff-only: hidden from members everywhere (admins see all)
+  const byId = useMemo(() => {
+    const map: Record<string, Profile> = {};
+    rows.forEach(({ p, staff }) => { if (!staff || p.id === authUid || iAmAdmin) map[p.id] = p; });
+    return map;
+  }, [rows, authUid, iAmAdmin]);
 
   // Blocked people (either direction) disappear from every lookup in the app
   const visible = useMemo(() => {
@@ -300,7 +304,7 @@ export function useMyMatches() {
   const { hidden } = useBlocks();
   const [all, setAll] = useState<MatchInfo[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const uid = auth.currentUser?.uid;
+  const uid = useUid();
 
   useEffect(() => {
     if (!uid) {
@@ -352,7 +356,7 @@ export function useLikedMe() {
   const [likerIds, setLikerIds] = useState<string[]>([]);
   const [comments, setComments] = useState<Record<string, string>>({});
   const [mySwiped, setMySwiped] = useState<Set<string>>(new Set());
-  const uid = auth.currentUser?.uid;
+  const uid = useUid();
 
   useEffect(() => {
     if (!uid) return;

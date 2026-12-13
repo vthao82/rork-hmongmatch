@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Share, Platform } from "react-native";
+import { Share } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { doc, onSnapshot } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/providers/AuthProvider";
@@ -7,10 +8,23 @@ import { useAuth } from "@/providers/AuthProvider";
 export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.hmongdate.app";
 export const FRIENDS_PER_REWARD = 3;
 
+const PENDING_KEY = "pendingInviteCode";
+export const inviteLink = (code: string) => `https://hmongdate.com/join/${encodeURIComponent(code)}`;
+const clean = (c: string) => c.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+
+/** Remember a code from an invite link until the person reaches the invite-code step. */
+export async function savePendingInvite(code: string): Promise<void> {
+  const c = clean(code);
+  if (c.length >= 4) await AsyncStorage.setItem(PENDING_KEY, c).catch(() => {});
+}
+export async function getPendingInvite(): Promise<string | null> {
+  return AsyncStorage.getItem(PENDING_KEY).catch(() => null);
+}
+
 export async function shareInvite(code?: string | null): Promise<void> {
-  // iPhone shares the website (Apple rejects links to other app stores)
-  const link = Platform.OS === "ios" ? "https://hmongdate.com" : PLAY_STORE_URL;
-  const message = `Join me on Hmong Date — the dating app made for Hmong singles.${code ? ` Use my invite code ${code} when you sign up.` : ""} Download it here: ${link}`;
+  // The link carries the code, so friends don't have to type it
+  const link = code ? inviteLink(code) : "https://hmongdate.com";
+  const message = `Join me on Hmong Date — the dating app made for Hmong singles. Sign up with my link and my invite code is added for you: ${link}${code ? ` (code ${code})` : ""}`;
   try {
     await Share.share({ title: "Join me on Hmong Date", message, url: link });
   } catch (e) {

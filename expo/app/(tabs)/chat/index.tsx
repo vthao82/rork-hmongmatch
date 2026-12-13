@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, Modal } from "react-native";
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, FlatList, Modal, Alert, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { MessageSquarePlus, Search, X as XIcon } from "lucide-react-native";
+import { MessageSquarePlus, Search, X as XIcon, Trash2 } from "lucide-react-native";
 import Colors from "@/constants/colors";
 import HmongMatchHeader from "@/components/HmongMatchHeader";
 import RedBackground from "@/components/RedBackground";
 import { profiles as mockProfiles } from "@/mocks/profiles";
 import { useAllProfiles, useMyMatches } from "@/lib/discoverProfiles";
-import { useChatThreads, formatRelative, type ChatThread } from "@/lib/chat";
+import { useChatThreads, formatRelative, hideChat, type ChatThread } from "@/lib/chat";
 import { useT } from "@/providers/LanguageProvider";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import { useWideWeb } from "@/lib/webSetup";
@@ -45,7 +45,7 @@ export default function ChatTab() {
   const t = useT();
   const { byId: liveById } = useAllProfiles();
   const { threads } = useChatThreads();
-  const { deletedIds } = useMyMatches();
+  const { deletedIds, matchIds } = useMyMatches();
   const [q, setQ] = useState<string>("");
   const [newOpen, setNewOpen] = useState<boolean>(false);
   const wide = useWideWeb();
@@ -73,11 +73,12 @@ export default function ChatTab() {
     return list;
   }, [threads, liveById, t, deletedIds]);
 
+  // Every match (including chats I deleted) can be messaged from "New message"
   const matchesWithoutThread = useMemo(() => {
-    return threads
-      .map((thread) => profileForThread(thread, liveById as Record<string, { id: string; name: string; age: number; photos: string[]; verified: boolean; isOnline: boolean }>))
+    return matchIds
+      .map((id) => profileForThread({ otherUid: id } as ChatThread, liveById as Record<string, { id: string; name: string; age: number; photos: string[]; verified: boolean; isOnline: boolean }>))
       .filter((p): p is NonNullable<typeof p> => !!p);
-  }, [threads, liveById]);
+  }, [matchIds, liveById]);
 
   const filtered = useMemo<Row[]>(() => {
     if (!q.trim()) return rows;
@@ -88,6 +89,11 @@ export default function ChatTab() {
   // Desktop: list on the left, the chosen (or latest) conversation on the right
   const active = wide ? (sel && rows.some((r) => r.otherUid === sel) ? sel : rows[0]?.otherUid ?? sel) : null;
   const openChat = (uid: string) => (wide ? setSel(uid) : router.push(`/chat/${uid}`));
+  const askDelete = (item: Row) => Alert.alert(
+    "Delete conversation?",
+    `This removes your chat with ${item.name} from your list. ${item.name} won't be told and can still see it. If either of you sends a new message, the chat comes back.`,
+    [{ text: "Cancel", style: "cancel" }, { text: "Delete", style: "destructive", onPress: () => { if (sel === item.otherUid) setSel(null); void hideChat(item.otherUid); } }]
+  );
 
   const listPane = (
     <View style={[s.ct, { paddingTop: ins.top }, wide && s.listWide]}>
@@ -112,6 +118,7 @@ export default function ChatTab() {
         />
       </View>
 
+      {rows.length > 0 && Platform.OS !== "web" ? <Text style={s.hint}>Press and hold a chat to delete it</Text> : null}
       {filtered.length === 0 ? (
         <View style={s.empty}>
           <View style={s.cardsIcon}>
@@ -131,7 +138,7 @@ export default function ChatTab() {
           keyExtractor={i => i.otherUid}
           contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 }}
           renderItem={({ item }) => (
-            <TouchableOpacity style={[s.row, item.otherUid === active && s.rowActive]} onPress={() => openChat(item.otherUid)} testID={`conv-${item.otherUid}`} activeOpacity={0.75}>
+            <TouchableOpacity style={[s.row, item.otherUid === active && s.rowActive]} onPress={() => openChat(item.otherUid)} onLongPress={() => askDelete(item)} delayLongPress={400} testID={`conv-${item.otherUid}`} activeOpacity={0.75}>
               <TouchableOpacity style={{ position: "relative" }} onPress={() => { if (!deletedIds.has(item.otherUid)) router.push(`/user/${item.otherUid}`); }} testID={`conv-avatar-${item.otherUid}`}>
                 {item.photo ? (
                   <Image source={{ uri: item.photo }} style={s.avatar} contentFit="cover" />
@@ -153,6 +160,11 @@ export default function ChatTab() {
                   {item.unreadCount > 0 && <View style={s.unread}><Text style={s.unreadTxt}>{item.unreadCount}</Text></View>}
                 </View>
               </View>
+              {Platform.OS === "web" ? (
+                <TouchableOpacity onPress={() => askDelete(item)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} testID={`conv-delete-${item.otherUid}`}>
+                  <Trash2 size={17} color="rgba(255,255,255,0.45)" />
+                </TouchableOpacity>
+              ) : null}
             </TouchableOpacity>
           )}
         />
@@ -205,6 +217,7 @@ export default function ChatTab() {
 }
 
 const s = StyleSheet.create({
+  hint: { color: "rgba(255,255,255,0.4)", fontSize: 11, marginHorizontal: 20, marginTop: 6 },
   ct: { flex: 1, backgroundColor: "transparent" },
   redDot: { position: "absolute", top: -2, right: -2, width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.primary },
   searchWrap: { flexDirection: "row", alignItems: "center", gap: 10, marginHorizontal: 20, marginTop: 8, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.15)" },
