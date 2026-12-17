@@ -47,12 +47,10 @@ function RootLayoutNav() {
 }
 
 export default function AppContent() {
+  // Index hides the opening screen once it's ready; this is only a safety net
   useEffect(() => {
-    try {
-      SplashScreen.hideAsync();
-    } catch (e) {
-      console.log("[splash] hideAsync error", e);
-    }
+    const t = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 6000);
+    return () => clearTimeout(t);
   }, []);
   return (
     <QueryClientProvider client={qc}>

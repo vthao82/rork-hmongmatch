@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import * as SplashScreen from "expo-splash-screen";
 import { View, ActivityIndicator, StyleSheet, Platform } from "react-native";
 import WebLanding from "@/components/web/WebLanding";
 import { Redirect } from "expo-router";
@@ -11,7 +12,10 @@ export default function Index() {
   const { hydrated, completed } = useOnboarding();
   const { hydrated: langHydrated } = useLanguage();
   const { user, emailVerified } = useAuth();
-  if (!hydrated || !langHydrated) {
+  const ready = hydrated && langHydrated;
+  // Keep the emblem opening screen up until we know where to go, so there's no blank wait
+  useEffect(() => { if (ready) SplashScreen.hideAsync().catch(() => {}); }, [ready]);
+  if (!ready) {
     return (
       <View style={s.c} testID="boot-loader">
         <ActivityIndicator color={Colors.crimson} />
