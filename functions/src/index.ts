@@ -375,5 +375,5 @@ export const appleAuthCallback = onRequest(async (req, res) => {
   const href = target.replace(/"/g, "&quot;");
   res.set("Cache-Control", "no-store");
   res.set("Location", target);
-  res.status(303).send(`<!doctype html><meta name="viewport" content="width=device-width"><p style="font-family:sans-serif;text-align:center;margin-top:40px"><a href="${href}">Tap to return to Hmong Date</a></p>`);
+  res.status(303).send(`<!doctype html><meta name="viewport" content="width=device-width"><meta name="theme-color" content="#0c0719"><body style="margin:0;background:#0c0719;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div><p style="font-size:16px">Signing you in…</p><a href="${href}" style="color:#e0b85c;font-size:14px">Tap here if the app doesn't open</a></div></body>`);
 });
