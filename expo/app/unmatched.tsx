@@ -42,7 +42,7 @@ export default function UnmatchedScreen() {
           const theyUnmatched = item.unmatchedBy.includes(item.otherId);
           return (
             <View style={s.row} testID={`unmatched-${item.otherId}`}>
-              {p?.photos?.[0] ? <Image source={{ uri: p.photos[0] }} style={s.av} contentFit="cover" /> : <View style={s.av} />}
+              {p?.photos?.[0] ? <Image source={{ uri: p.photos[0] }} style={s.av} contentFit="cover" contentPosition="top" /> : <View style={s.av} />}
               <Text style={s.name} numberOfLines={1}>{name}</Text>
               <TouchableOpacity style={s.btn} onPress={() => onRematch(item.otherId, name, theyUnmatched)} testID={`rematch-${item.otherId}`}>
                 <Text style={s.btnTxt}>Match again</Text>

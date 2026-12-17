@@ -141,7 +141,7 @@ export default function ChatTab() {
             <TouchableOpacity style={[s.row, item.otherUid === active && s.rowActive]} onPress={() => openChat(item.otherUid)} onLongPress={() => askDelete(item)} delayLongPress={400} testID={`conv-${item.otherUid}`} activeOpacity={0.75}>
               <TouchableOpacity style={{ position: "relative" }} onPress={() => { if (!deletedIds.has(item.otherUid)) router.push(`/user/${item.otherUid}`); }} testID={`conv-avatar-${item.otherUid}`}>
                 {item.photo ? (
-                  <Image source={{ uri: item.photo }} style={s.avatar} contentFit="cover" />
+                  <Image source={{ uri: item.photo }} style={s.avatar} contentFit="cover" contentPosition="top" />
                 ) : (
                   <View style={s.avatar} />
                 )}
@@ -184,7 +184,7 @@ export default function ChatTab() {
             contentContainerStyle={{ padding: 16 }}
             renderItem={({ item }) => (
               <TouchableOpacity style={s.matchRow} onPress={() => { setNewOpen(false); openChat(item.id); }} testID={`new-${item.id}`}>
-                <Image source={{ uri: item.photos[0] }} style={s.avatar} contentFit="cover" />
+                <Image source={{ uri: item.photos[0] }} style={s.avatar} contentFit="cover" contentPosition="top" />
                 <View style={{ flex: 1 }}>
                   <View style={s.nameRow}>
                     <Text style={s.name}>{item.name}, {item.age}</Text>

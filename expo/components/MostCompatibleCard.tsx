@@ -74,7 +74,7 @@ export default function MostCompatibleCard() {
   const reasons = pick.compat.reasons;
   return (
     <TouchableOpacity style={s.card} activeOpacity={0.9} onPress={() => router.push(`/user/${p.id}`)} testID="most-compatible-card">
-      <Image source={{ uri: p.photos[0] }} style={s.photo} contentFit="cover" />
+      <Image source={{ uri: p.photos[0] }} style={s.photo} contentFit="cover" contentPosition="top" />
       <View style={s.body}>
         <View style={s.tagRow}>
           <Sparkles size={14} color={Colors.gold} />

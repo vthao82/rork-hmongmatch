@@ -30,7 +30,7 @@ function MemberRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
   const activeNow = !!u.lastActive && Date.now() - u.lastActive < 5 * 60000;
   return (
     <View style={a.row} testID={`admin-member-${u.uid}`}>
-      {u.photo ? <Image source={{ uri: u.photo }} style={a.av} contentFit="cover" /> : <View style={[a.av, a.avEmpty]}><Text style={a.avTxt}>{(u.name ?? u.email ?? "?").slice(0, 1).toUpperCase()}</Text></View>}
+      {u.photo ? <Image source={{ uri: u.photo }} style={a.av} contentFit="cover" contentPosition="top" /> : <View style={[a.av, a.avEmpty]}><Text style={a.avTxt}>{(u.name ?? u.email ?? "?").slice(0, 1).toUpperCase()}</Text></View>}
       <View style={{ flex: 1 }}>
         <Text style={a.name} numberOfLines={1}>{u.name ?? "(no name yet)"}</Text>
         <Text style={a.meta} numberOfLines={1}>{u.email ?? "no email"}{u.provider ? ` · ${u.provider.replace(".com", "")}` : ""}</Text>

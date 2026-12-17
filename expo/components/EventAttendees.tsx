@@ -36,7 +36,7 @@ export function EventAttendees({ total, attendees, canSee }: { total: number; at
         <View style={s.grid}>
           {attendees.map((p) => (
             <TouchableOpacity key={p.id} style={s.person} onPress={() => open(p.id)} testID={`attendee-${p.id}`}>
-              <Image source={{ uri: p.photos[0] }} style={s.avatar} contentFit="cover" />
+              <Image source={{ uri: p.photos[0] }} style={s.avatar} contentFit="cover" contentPosition="top" />
               <Text style={s.pName} numberOfLines={1}>{p.name}{p.age ? `, ${p.age}` : ""}</Text>
             </TouchableOpacity>
           ))}

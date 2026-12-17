@@ -138,7 +138,7 @@ export default function EditProfileScreen() {
             <TouchableOpacity key={i} style={[s.slot, uri && s.slotFilled, mainPhotoIndex === i && uri && s.slotMain]} onPress={() => pickPhoto(photos.length > i ? i : photos.length)} onLongPress={() => uri && setMainPhotoIndex(i)} testID={`edit-slot-${i}`}>
               {uri ? (
                 <>
-                  <Image source={{ uri }} style={s.slotImg} contentFit="cover" />
+                  <Image source={{ uri }} style={s.slotImg} contentFit="cover" contentPosition="top" />
                   {mainPhotoIndex === i && (
                     <View style={s.mainBadge}><Star size={10} color="#1a1404" fill="#1a1404" /><Text style={s.mainBadgeTxt}>MAIN</Text></View>
                   )}

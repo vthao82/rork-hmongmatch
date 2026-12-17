@@ -19,7 +19,7 @@ function timeAgo(ms: number): string {
 function CommentRow({ c, who, isReply, canDelete, onReply, onDelete }: { c: EventComment; who: Person; isReply?: boolean; canDelete: boolean; onReply: () => void; onDelete: () => void }) {
   return (
     <View style={[s.row, isReply && s.reply]} testID={`event-comment-${c.id}`}>
-      {who.photo ? <Image source={{ uri: who.photo }} style={s.av} contentFit="cover" /> : <View style={[s.av, s.avEmpty]}><Text style={s.avTxt}>{who.name.slice(0, 1)}</Text></View>}
+      {who.photo ? <Image source={{ uri: who.photo }} style={s.av} contentFit="cover" contentPosition="top" /> : <View style={[s.av, s.avEmpty]}><Text style={s.avTxt}>{who.name.slice(0, 1)}</Text></View>}
       <View style={{ flex: 1 }}>
         <View style={s.bubble}>
           <Text style={s.name}>{who.name}</Text>

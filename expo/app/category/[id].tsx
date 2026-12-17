@@ -220,7 +220,7 @@ export default function CategoryScreen() {
                 }}
                 testID={`cat-profile-${p.id}`}
               >
-                <Image source={{ uri: p.photos[0] }} style={s.img} contentFit="cover" />
+                <Image source={{ uri: p.photos[0] }} style={s.img} contentFit="cover" contentPosition="top" />
                 <NewBadge createdAtMs={p.createdAtMs} />
                 {p.isOnline && <View style={s.onlineDot} />}
                 <View style={s.info}>

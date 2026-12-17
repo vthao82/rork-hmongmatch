@@ -31,7 +31,7 @@ function PhotoCarousel({ photos, height }: { photos: string[]; height: number })
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / W.width))}
         keyExtractor={(_, i) => `p-${i}`}
-        renderItem={({ item }) => <Image source={{ uri: item }} style={[st.photo, { height }]} contentFit="cover" transition={200} />}
+        renderItem={({ item }) => <Image source={{ uri: item }} style={[st.photo, { height }]} contentFit="cover" contentPosition="top" transition={200} />}
       />
       {photos.length > 1 && (
         <View style={st.dots} pointerEvents="none">

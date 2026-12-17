@@ -108,7 +108,7 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
       <View style={[s.mr, mine ? s.my : s.th]}>
         {!mine && pr && (
           <TouchableOpacity onPress={openProfile} testID={`msg-avatar-${item.id}`}>
-            <Image source={{ uri: pr.photos[0] }} style={s.ma} contentFit="cover" />
+            <Image source={{ uri: pr.photos[0] }} style={s.ma} contentFit="cover" contentPosition="top" />
           </TouchableOpacity>
         )}
         <Pressable
@@ -287,7 +287,7 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
         <MoreVertical size={20} color={Colors.text} />
       </TouchableOpacity>
       <TouchableOpacity onPress={openProfile} testID="header-avatar" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-        <Image source={{ uri: pr.photos[0] }} style={s.ha} contentFit="cover" />
+        <Image source={{ uri: pr.photos[0] }} style={s.ha} contentFit="cover" contentPosition="top" />
       </TouchableOpacity>
     </View>
   );
@@ -306,7 +306,7 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
         {messages.length === 0 ? (
           <View style={s.ec}>
             <TouchableOpacity onPress={openProfile} testID="empty-avatar" style={{ alignItems: "center" }}>
-              <Image source={{ uri: pr.photos[0] }} style={s.ea} contentFit="cover" />
+              <Image source={{ uri: pr.photos[0] }} style={s.ea} contentFit="cover" contentPosition="top" />
               <Text style={s.en}>{pr.name}</Text>
             </TouchableOpacity>
             <Text style={s.ecl}>{pr.clan} Clan</Text>

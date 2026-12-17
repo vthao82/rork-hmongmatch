@@ -34,7 +34,7 @@ export default function BlockedUsersScreen() {
         ListEmptyComponent={<Text style={s.empty} testID="blocked-empty">You haven't blocked anyone.</Text>}
         renderItem={({ item }) => (
           <View style={s.row} testID={`blocked-${item.uid}`}>
-            {item.photo ? <Image source={{ uri: item.photo }} style={s.av} contentFit="cover" /> : <View style={s.av} />}
+            {item.photo ? <Image source={{ uri: item.photo }} style={s.av} contentFit="cover" contentPosition="top" /> : <View style={s.av} />}
             <Text style={s.name} numberOfLines={1}>{item.name}</Text>
             <TouchableOpacity style={s.btn} onPress={() => onUnblock(item.uid, item.name)} testID={`unblock-${item.uid}`}>
               <Text style={s.btnTxt}>Unblock</Text>

@@ -84,7 +84,7 @@ export default function ProfileScreen() {
       <HmongMatchHeader />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.scroll, WEB_READABLE]}>
         <View style={s.topRow}>
-          <Image source={{ uri: photo }} style={s.avatar} contentFit="cover" />
+          <Image source={{ uri: photo }} style={s.avatar} contentFit="cover" contentPosition="top" />
           <View style={s.nameCol}>
             <View style={s.nameRow}>
               <Text style={s.name}>{displayName}</Text>
