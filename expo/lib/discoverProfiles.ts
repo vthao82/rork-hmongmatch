@@ -171,39 +171,17 @@ export function useDiscoverProfiles() {
         return;
       }
 
-      // Fetch users (any signed-in user can read) and the current user's prior swipes.
-      // Run them separately so a failure on one (e.g. missing swipes rule) doesn't
-      // block the other.
-      let usersSnap;
-      try {
-        usersSnap = await getDocs(query(collection(db, "users"), limit(QUEUE_LIMIT)));
-      } catch (e: any) {
-        console.log("[discover] users query failed", e);
-        throw e;
-      }
-
-      let swipeIds = new Set<string>();
-      try {
-        const swipesSnap = await getDocs(collection(db, "users", me.uid, "swipes"));
-        swipesSnap.forEach((d) => swipeIds.add(d.id));
-      } catch (e) {
-        // Non-fatal — show all profiles if we can't read swipes
-        console.log("[discover] swipes query failed (continuing)", e);
-      }
-
-      // Load my own profile so we can sort others by location proximity
-      let myCity: string | null = null;
-      let myState: string | null = null;
-      try {
-        const meSnap = await getDoc(doc(db, "users", me.uid));
-        if (meSnap.exists()) {
-          const r = meSnap.data();
-          myCity = (r.hometownCity as string) ?? null;
-          myState = (r.hometownState as string) ?? null;
-        }
-      } catch (e) {
-        console.log("[discover] my profile fetch failed (continuing)", e);
-      }
+      // Load everyone, my swipes and my own profile at the same time (faster first screen)
+      const [usersSnap, swipesSnap, meSnap] = await Promise.all([
+        getDocs(query(collection(db, "users"), limit(QUEUE_LIMIT))),
+        getDocs(collection(db, "users", me.uid, "swipes")).catch((e) => { console.log("[discover] swipes query failed (continuing)", e); return null; }),
+        getDoc(doc(db, "users", me.uid)).catch((e) => { console.log("[discover] my profile fetch failed (continuing)", e); return null; }),
+      ]);
+      const swipeIds = new Set<string>();
+      swipesSnap?.forEach((d) => swipeIds.add(d.id));
+      const r = meSnap?.exists() ? meSnap.data() : null;
+      const myCity: string | null = (r?.hometownCity as string) ?? null;
+      const myState: string | null = (r?.hometownState as string) ?? null;
 
       const seen = swipeIds;
       seen.add(me.uid); // never show yourself
