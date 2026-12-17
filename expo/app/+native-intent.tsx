@@ -1,10 +1,11 @@
-import { savePendingInvite } from "@/lib/invite";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export async function redirectSystemPath(args: { path: string; initial: boolean }) {
-  // Invite links (…/join/CODE) save the code, then open the app normally
-  const m = /join\/([A-Za-z0-9]{4,12})/.exec(args.path ?? "");
-  if (m) { await savePendingInvite(m[1]); return "/"; }
-  // Apple sign-in (Android) returns here; the sign-in itself is finished by lib/appleSignIn, so show a loader instead of "page not found"
-  if (/apple-auth/.test(args.path ?? "")) return "/auth-callback";
-  return args.initial ? "/" : args.path;
+// Runs on every app open, so keep it instant: only invite links do any work.
+export function redirectSystemPath(args: { path: string; initial: boolean }) {
+  const path = args.path ?? "";
+  const m = /join\/([A-Za-z0-9]{4,12})/.exec(path);
+  if (m) return AsyncStorage.setItem("pendingInviteCode", m[1].toUpperCase()).then(() => "/", () => "/");
+  // Apple sign-in (Android) returns here; lib/appleSignIn finishes the sign-in, so show a loader instead of "page not found"
+  if (path.includes("apple-auth")) return "/auth-callback";
+  return args.initial ? "/" : path;
 }
