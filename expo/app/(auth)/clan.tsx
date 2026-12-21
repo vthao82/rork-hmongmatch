@@ -9,11 +9,7 @@ import PillButton from "@/components/onboarding/PillButton";
 import { useOnboarding } from "@/providers/OnboardingProvider";
 import { useT } from "@/providers/LanguageProvider";
 
-const CLANS = [
-  "Chang", "Cheng", "Fang", "Her", "Khang", "Kong", "Kue",
-  "Lee (Ly)", "Lor (Lo)", "Moua", "Pha", "Thao", "Vang", "Vue",
-  "Xiong", "Yang", "Hang", "Cha",
-];
+import { CLANS } from "@/lib/options";
 
 export default function ClanScreen() {
   const { data, update } = useOnboarding();

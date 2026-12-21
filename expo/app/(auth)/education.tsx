@@ -8,16 +8,7 @@ import TagChip from "@/components/onboarding/TagChip";
 import { useOnboarding } from "@/providers/OnboardingProvider";
 import { useT } from "@/providers/LanguageProvider";
 
-const OPTIONS: string[] = [
-  "Bachelors",
-  "In College",
-  "High School",
-  "PhD",
-  "In Grad School",
-  "Masters",
-  "Trade School",
-  "Prefer Not to Say",
-];
+import { EDUCATIONS as OPTIONS } from "@/lib/options";
 
 export default function EducationScreen() {
   const { data, update } = useOnboarding();

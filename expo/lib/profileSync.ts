@@ -55,6 +55,9 @@ export type ProfileRow = {
   verifiedOnly: boolean;
   updatedAt?: Timestamp;
   createdAt?: Timestamp;
+  exploreFilters: Record<string, unknown> | null;
+  ageMin: number | null;
+  ageMax: number | null;
 };
 
 function toProfileRow(userId: string, d: OnboardingData): Omit<ProfileRow, "updatedAt" | "createdAt"> {
@@ -103,6 +106,9 @@ function toProfileRow(userId: string, d: OnboardingData): Omit<ProfileRow, "upda
     categories: Array.from(new Set(d.categories ?? [])),
     hideSameClan: d.hideSameClan ?? false,
     verifiedOnly: d.verifiedOnly ?? false,
+    exploreFilters: d.exploreFilters ?? null,
+    ageMin: d.ageMin ?? null,
+    ageMax: d.ageMax ?? null,
   };
 }
 

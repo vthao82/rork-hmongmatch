@@ -76,6 +76,8 @@ export type OnboardingData = {
   /** Interest cards I added myself ("groupId:cardId"). */
   categories?: string[];
   /** Age range I want to see. */
+  /** Explore filter choices (saved to the profile). */
+  exploreFilters?: Partial<import("@/lib/exploreFilters").ExploreFilters>;
   ageMin?: number;
   ageMax?: number;
   locationGranted?: boolean;

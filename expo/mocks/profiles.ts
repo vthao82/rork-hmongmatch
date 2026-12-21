@@ -15,6 +15,7 @@ export interface Profile {
   verified: boolean;
   hometownCity?: string | null;
   hometownState?: string | null;
+  hometownCountry?: string | null;
   genders?: string[];
   seeking?: string[];
   lastActiveAt?: number | null;

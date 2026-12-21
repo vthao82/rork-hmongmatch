@@ -10,7 +10,7 @@ import { ArrowLeft, MapPin, ChevronRight, Check, X as XIcon, Crown } from "lucid
 import Colors from "@/constants/colors";
 import { useTier } from "@/providers/TierProvider";
 import { useT } from "@/providers/LanguageProvider";
-import { useOnboarding, type SeekingId } from "@/providers/OnboardingProvider";
+import { useOnboarding } from "@/providers/OnboardingProvider";
 import { useAuth } from "@/providers/AuthProvider";
 import { loadPushPrefs, savePushPrefs, syncPushToken, DEFAULT_PUSH_PREFS, type PushPrefs } from "@/lib/notifications";
 import { deleteMyAccount } from "@/lib/deleteAccount";
@@ -30,9 +30,6 @@ type PickerOption = { value: string; label: string };
 type PickerConfig = { key: string; title: string; options: PickerOption[]; multi?: boolean };
 
 const PICKERS: Record<string, PickerConfig> = {
-  interestedIn: { key: "interestedIn", title: "Interested In", options: [
-    { value: "women", label: "Women" }, { value: "men", label: "Men" }, { value: "everyone", label: "Everyone" },
-  ]},
   lookingFor: { key: "lookingFor", title: "Looking for", options: [
     { value: "long", label: "Long-term partner" }, { value: "long-open", label: "Long-term, open to short" },
     { value: "short-open", label: "Short-term, open to long" }, { value: "short", label: "Short-term fun" },
@@ -181,25 +178,8 @@ export default function SettingsScreen() {
   // Keep local state in sync if OnboardingProvider hydrates later
   useEffect(() => { setPhotoVerifiedChat(!!onb.photoVerified); }, [onb.photoVerified]);
   const [location, setLocation] = useState<string>("Little Canada, Minnesota");
-  const [ageLow, setAgeLow] = useState<number>(onb.ageMin ?? 18);
-  const [ageHigh, setAgeHigh] = useState<number>(onb.ageMax ?? 99);
-  const [ageMinText, setAgeMinText] = useState<string>(String(onb.ageMin ?? 18));
-  const [ageMaxText, setAgeMaxText] = useState<string>(String(onb.ageMax ?? 99));
-  const saveAges = () => {
-    let lo = Math.min(99, Math.max(18, parseInt(ageMinText, 10) || 18));
-    let hi = Math.min(99, Math.max(18, parseInt(ageMaxText, 10) || 99));
-    if (lo > hi) [lo, hi] = [hi, lo];
-    setAgeLow(lo); setAgeHigh(hi); setAgeMinText(String(lo)); setAgeMaxText(String(hi));
-    if (lo !== onb.ageMin || hi !== onb.ageMax) {
-      updateOnb({ ageMin: lo, ageMax: hi });
-      persistPref({ ageLow: lo, ageHigh: hi });
-      setSavedToast(true);
-      setTimeout(() => setSavedToast(false), 1500);
-    }
-  };
-
   const [values, setValues] = useState<Record<string, string[]>>({
-    interestedIn: ["women"], lookingFor: [], languages: ["Hmong", "English"],
+    lookingFor: [], languages: ["Hmong", "English"],
     education: [], family: [], religion: [], dialect: [], pets: [], drinking: [], smoking: [],
   });
   const [savedToast, setSavedToast] = useState<boolean>(false);
@@ -231,8 +211,6 @@ export default function SettingsScreen() {
           if (p.usOnly !== undefined) setUsOnly(p.usOnly);
           if (p.distance !== undefined) setDistance(p.distance);
           if (p.location) setLocation(p.location);
-          if (p.ageLow !== undefined && onb.ageMin === undefined) { setAgeLow(p.ageLow); setAgeMinText(String(p.ageLow)); }
-          if (p.ageHigh !== undefined && onb.ageMax === undefined) { setAgeHigh(p.ageHigh); setAgeMaxText(String(p.ageHigh)); }
         } catch (_e) {} }
       } catch (e) { console.log("settings hydrate", e); }
     })();
@@ -252,12 +230,10 @@ export default function SettingsScreen() {
     if (!picker) return;
     const next = { ...values, [picker.key]: vals };
     setValues(next);
-    // "Interested in" drives who appears in Discover, Interests and picks
-    if (picker.key === "interestedIn") updateOnb({ seeking: vals as SeekingId[] });
     try { await AsyncStorage.setItem(ADV_KEY, JSON.stringify(next)); } catch (e) { console.log("adv save", e); }
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 1500);
-  }, [picker, values, updateOnb]);
+  }, [picker, values]);
 
   const displayValue = (k: string): string => {
     const cfg = PICKERS[k];
@@ -266,13 +242,6 @@ export default function SettingsScreen() {
     const labels = vs.map(v => cfg.options.find(o => o.value === v)?.label ?? v);
     return labels.length === 1 ? labels[0] : `${labels[0]} +${labels.length - 1}`;
   };
-
-  const interestedInLabel = useMemo(() => {
-    const seek = onb.seeking ?? [];
-    if (!seek.length) return displayValue("interestedIn");
-    const names: Record<string, string> = { women: "Women", men: "Men", everyone: "Everyone", beyond: "Beyond Binary" };
-    return seek.length === 1 ? names[seek[0]] ?? seek[0] : `${names[seek[0]] ?? seek[0]} +${seek.length - 1}`;
-  }, [values, onb.seeking]);
 
   const onWorldwide = (v: boolean) => { setWorldwide(v); if (v) setUsOnly(false); persistPref({ worldwide: v, usOnly: v ? false : usOnly }); };
   const onUSOnly = (v: boolean) => { setUsOnly(v); if (v) setWorldwide(false); persistPref({ usOnly: v, worldwide: v ? false : worldwide }); };
@@ -365,26 +334,7 @@ export default function SettingsScreen() {
               </View>
             )}
           </View>
-
-          <Row label={t("interestedIn")} value={interestedInLabel} onPress={() => openPicker(PICKERS.interestedIn)} testID="interested-in" />
-
-          <View style={s.card}>
-            <View style={s.rowTop}>
-              <Text style={s.rowLabel}>{t("ageRange")}</Text>
-              <Text style={s.rowValue}>{ageLow} - {ageHigh}</Text>
-            </View>
-            <View style={s.ageRow}>
-              <TextInput value={ageMinText} onChangeText={(v) => setAgeMinText(v.replace(/[^0-9]/g, ""))} onEndEditing={saveAges} keyboardType="number-pad" maxLength={2} style={s.ageInput} placeholder="18" placeholderTextColor="rgba(255,255,255,0.35)" testID="age-min-input" />
-              <Text style={s.ageDash}>to</Text>
-              <TextInput value={ageMaxText} onChangeText={(v) => setAgeMaxText(v.replace(/[^0-9]/g, ""))} onEndEditing={saveAges} keyboardType="number-pad" maxLength={2} style={s.ageInput} placeholder="99" placeholderTextColor="rgba(255,255,255,0.35)" testID="age-max-input" />
-              <TouchableOpacity style={s.ageSave} onPress={saveAges} testID="age-save"><Text style={s.ageSaveText}>Save</Text></TouchableOpacity>
-            </View>
-          </View>
         </Section>
-
-
-
-
 
         <Section title={t("visibility")}>
           <View style={s.card}>

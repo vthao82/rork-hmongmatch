@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState, useEffect } from "react";
 import { View, Text, StyleSheet, Dimensions, FlatList, TouchableOpacity, Modal, Platform, ActivityIndicator, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { MapPin, BadgeCheck, X, Heart, RotateCcw, MessageCircle, Zap, Crown } from "lucide-react-native";
+import { MapPin, BadgeCheck, X, Heart, RotateCcw, MessageCircle, Zap, Crown, SlidersHorizontal } from "lucide-react-native";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -15,6 +15,9 @@ import { useTier } from "@/providers/TierProvider";
 import { NewBadge } from "@/components/NewBadge";
 import { useLikes } from "@/providers/LikesProvider";
 import { useT } from "@/providers/LanguageProvider";
+import { useOnboarding } from "@/providers/OnboardingProvider";
+import FilterSheet from "@/components/explore/FilterSheet";
+import { filtersFor, passesExploreFilters, activeFilterCount } from "@/lib/exploreFilters";
 
 // Browsers: keep the swipe card a comfortable size, centered on wide screens
 const CARD_MAX = 540;
@@ -96,7 +99,7 @@ export default function BrowseScreen() {
   const router = useRouter();
   const t = useT();
   const { isPaid, usage, remaining, consumeLike, consumeDislike, consumeRewind, startBoost, stopBoost, boostActive, showLimitModal, setShowLimitModal, show75Modal, setShow75Modal } = useTier();
-  const { consume: addLike } = useLikes();
+  const { consume: addLike, unlike } = useLikes();
   const { profiles: liveProfiles, loading: loadingProfiles, error: profilesError, reload: reloadProfiles } = useDiscoverProfiles();
   // Local session-only dismissed set. The Firestore swipes doc is the
   // source of truth across sessions (filtered in useDiscoverProfiles); this
@@ -113,7 +116,12 @@ export default function BrowseScreen() {
   // Queue is liveProfiles minus session dismissals. We always look at queue[0]
   // — after a swipe the dismissed card drops out and the next person slides
   // into position 0. No idx math, no skipping.
-  const queue = useMemo(() => liveProfiles.filter(p => !dismissedIds.has(p.id)), [liveProfiles, dismissedIds]);
+  const { data: me } = useOnboarding();
+  const [filterOpen, setFilterOpen] = useState<boolean>(false);
+  const filters = useMemo(() => filtersFor(me), [me]);
+  const filterCount = activeFilterCount(filters, isPaid);
+  const matching = useMemo(() => liveProfiles.filter(p => passesExploreFilters(p, filters, me, isPaid)), [liveProfiles, filters, me, isPaid]);
+  const queue = useMemo(() => matching.filter(p => !dismissedIds.has(p.id)), [matching, dismissedIds]);
 
   const current = queue[0];
 
@@ -170,11 +178,12 @@ export default function BrowseScreen() {
     // person can re-appear in future sessions. Free users keep sticky dislike.
     if (isPaid && last?.id) {
       deleteSwipe(last.id).catch((e) => console.log("[rewind] deleteSwipe", e));
+      if (last.liked) unlike(last.id);
     }
     // Restore the dismissed person to the front of the queue
     setDismissedIds(prev => { const next = new Set(prev); next.delete(last.id); return next; });
     setHistory(h => h.slice(0, -1));
-  }, [history, consumeRewind, isPaid]);
+  }, [history, consumeRewind, isPaid, unlike]);
 
   const boostLeft = useBoostLeft(boostActive ? usage.boostActiveUntil : undefined);
 
@@ -198,7 +207,13 @@ export default function BrowseScreen() {
   return (
     <View style={[st.ct, { paddingTop: ins.top }]}>
       <RedBackground />
-      <HmongMatchHeader right={
+      <HmongMatchHeader left={
+        <TouchableOpacity onPress={() => setFilterOpen(true)} style={[st.boost, filterCount > 0 && st.filterOn]} testID="explore-filter-button">
+          <SlidersHorizontal size={14} color={Colors.accent} />
+          <Text style={st.boostTxt}>Filter</Text>
+          {filterCount > 0 ? <View style={st.filterBadge}><Text style={st.filterBadgeTxt} testID="explore-filter-count">{filterCount}</Text></View> : null}
+        </TouchableOpacity>
+      } right={
         <TouchableOpacity onPress={toggleBoost} style={[st.boost, boostActive && st.boostActive]} testID="boost-toggle">
           <Zap size={14} color={boostActive ? "#1a1404" : Colors.accent} fill={boostActive ? "#1a1404" : "transparent"} />
           <Text style={[st.boostTxt, boostActive && { color: "#1a1404" }]}>{boostActive ? `${t("boost")} · ${boostLeft}` : t("boost")}</Text>
@@ -235,6 +250,15 @@ export default function BrowseScreen() {
               <Text style={st.retryTxt}>Try again</Text>
             </TouchableOpacity>
           </View>
+        ) : !current && liveProfiles.length > 0 && matching.length === 0 ? (
+          <View style={st.empty} testID="filter-empty">
+            <SlidersHorizontal size={44} color={Colors.gold} />
+            <Text style={st.emptyTitle}>No one matches your filters</Text>
+            <Text style={st.emptySub}>Try a wider age range, more states or fewer goals.</Text>
+            <TouchableOpacity onPress={() => setFilterOpen(true)} style={st.retryBtn} testID="filter-empty-adjust">
+              <Text style={st.retryTxt}>Adjust filters</Text>
+            </TouchableOpacity>
+          </View>
         ) : !current ? (
           <View style={st.empty}>
             <Heart size={48} color={Colors.dark.textFaint} />
@@ -268,6 +292,8 @@ export default function BrowseScreen() {
           <Text style={st.rewindTxt}>{isPaid ? t("rewind") : `${t("rewind")} (${remaining.rewinds})`}</Text>
         </TouchableOpacity>
       </View>
+
+      <FilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} />
 
       {/* Limit reached modal */}
       <Modal visible={showLimitModal} transparent animationType="fade" onRequestClose={() => setShowLimitModal(false)}>
@@ -307,6 +333,9 @@ const st = StyleSheet.create({
   ct: { flex: 1, backgroundColor: "transparent" },
   boost: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: Colors.accent },
   boostActive: { backgroundColor: Colors.accent },
+  filterOn: { backgroundColor: "rgba(212,168,67,0.15)" },
+  filterBadge: { minWidth: 16, height: 16, borderRadius: 8, backgroundColor: Colors.accent, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  filterBadgeTxt: { color: "#1a1404", fontSize: 10, fontWeight: "800" as const },
   boostTxt: { color: Colors.accent, fontWeight: "700" as const, fontSize: 12 },
   counterRow: { paddingTop: 8, alignItems: "center" },
   counterTxt: { color: "rgba(255,255,255,0.55)", fontSize: 11 },

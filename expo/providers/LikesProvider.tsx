@@ -117,6 +117,15 @@ export const [LikesProvider, useLikes] = createContextHook(() => {
     return true;
   }, [premium, rewindUsed, persistRewind, persistLiked]);
 
+  // Undo a like (rewind) without using up a rewind here — Explore already counted it
+  const unlike = useCallback((profileId: string) => {
+    setLikedIds(prev => {
+      const next = prev.filter(id => id !== profileId);
+      persistLiked(next);
+      return next;
+    });
+  }, [persistLiked]);
+
   const setPremiumOn = useCallback(async () => {
     setPremium(true);
     await AsyncStorage.setItem(PREM + sfx, "1").catch(() => {});
@@ -129,5 +138,5 @@ export const [LikesProvider, useLikes] = createContextHook(() => {
     await persistRewind(0);
   }, [persist, persistRewind]);
 
-  return { used, remaining, canLike, premium, consume, setPremiumOn, resetDaily, hydrated, likedIds, rewind, canRewind, rewindRemaining, rewindUsed };
+  return { used, remaining, canLike, premium, consume, setPremiumOn, resetDaily, hydrated, likedIds, rewind, unlike, canRewind, rewindRemaining, rewindUsed };
 });

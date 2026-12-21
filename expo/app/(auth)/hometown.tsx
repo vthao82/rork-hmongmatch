@@ -9,14 +9,7 @@ import { useOnboarding } from "@/providers/OnboardingProvider";
 import { useT } from "@/providers/LanguageProvider";
 import { WEB_SHEET, WEB_SHEET_WRAP } from "@/lib/webSetup";
 
-const COUNTRIES = [
-  "United States", "Laos", "Thailand", "France", "Australia", "Canada",
-  "Vietnam", "China", "Germany", "Other",
-];
-
-const US_STATES = [
-  "Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming","Other",
-];
+import { COUNTRIES, US_STATES } from "@/lib/options";
 
 const COMMON_CITIES: Record<string, string[]> = {
   Alabama: ["Birmingham","Montgomery","Mobile","Huntsville","Tuscaloosa","Other"],

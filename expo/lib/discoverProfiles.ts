@@ -83,6 +83,7 @@ function rowToProfile(id: string, row: DocumentData): Profile {
     verified: !!row.photoVerified,
     hometownCity: (row.hometownCity as string) ?? null,
     hometownState: (row.hometownState as string) ?? null,
+    hometownCountry: (row.hometownCountry as string) ?? null,
     genders: Array.isArray(row.genders) ? (row.genders as string[]) : [],
     seeking: Array.isArray(row.seeking) ? (row.seeking as string[]) : [],
     categories: Array.isArray(row.categories) ? (row.categories as string[]) : [],
