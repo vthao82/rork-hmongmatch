@@ -278,11 +278,39 @@ export function useAllProfiles() {
  */
 export type MatchInfo = { matchId: string; otherId: string; createdAt: number | null; celebratedBy: string[]; unmatchedBy: string[]; deleted: boolean };
 
+/** Staff (admin + review) account ids, fetched once per session; members never see or count them. */
+let staffCache: Promise<Set<string>> | null = null;
+function loadStaffIds(): Promise<Set<string>> {
+  if (!staffCache) {
+    staffCache = Promise.all([
+      getDocs(query(collection(db, "users"), where("isAdmin", "==", true))),
+      getDocs(query(collection(db, "users"), where("hiddenFromMembers", "==", true))),
+    ])
+      .then(([a, b]) => new Set([...a.docs, ...b.docs].map((d) => d.id)))
+      .catch(() => { staffCache = null; return new Set<string>(); });
+  }
+  return staffCache;
+}
+
+export function useStaffIds(): Set<string> | null {
+  const uid = useUid();
+  const [ids, setIds] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    let on = true;
+    loadStaffIds().then((s) => { if (on) setIds(s); });
+    return () => { on = false; };
+  }, [uid]);
+  return ids;
+}
+
 export function useMyMatches() {
   const { hidden } = useBlocks();
   const [all, setAll] = useState<MatchInfo[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const uid = useUid();
+  const iAmAdmin = useIsAdmin();
+  const staff = useStaffIds();
 
   useEffect(() => {
     if (!uid) {
@@ -320,9 +348,11 @@ export function useMyMatches() {
     return () => unsub();
   }, [uid]);
 
-  const matches = useMemo(() => all.filter((m) => !hidden.has(m.otherId) && m.unmatchedBy.length === 0), [all, hidden]);
+  // Staff chats (admin / review accounts) stay hidden from members, so they never show as unread (held back until the staff list loads)
+  const isStaff = useCallback((id: string) => !iAmAdmin && (staff === null || staff.has(id)), [iAmAdmin, staff]);
+  const matches = useMemo(() => all.filter((m) => !hidden.has(m.otherId) && m.unmatchedBy.length === 0 && !isStaff(m.otherId)), [all, hidden, isStaff]);
   // People I unmatched (Settings → Unmatched people lets me undo)
-  const unmatchedByMe = useMemo(() => all.filter((m) => !!uid && m.unmatchedBy.includes(uid) && !hidden.has(m.otherId)), [all, hidden, uid]);
+  const unmatchedByMe = useMemo(() => all.filter((m) => !!uid && m.unmatchedBy.includes(uid) && !hidden.has(m.otherId) && !isStaff(m.otherId)), [all, hidden, uid, isStaff]);
   const matchIds = useMemo(() => matches.map((m) => m.otherId), [matches]);
   // Members who deleted their account: their chats stay, shown as "Deleted member"
   const deletedIds = useMemo(() => new Set(matches.filter((m) => m.deleted).map((m) => m.otherId)), [matches]);
