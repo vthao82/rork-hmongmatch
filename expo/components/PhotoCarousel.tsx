@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { View, Text, ScrollView, Pressable, StyleSheet, Platform, useWindowDimensions, type NativeSyntheticEvent, type NativeScrollEvent } from "react-native";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
-import { Image } from "expo-image";
+import { FullPhoto } from "@/components/FullPhoto";
 import { PhotoViewer } from "@/components/PhotoViewer";
 
 type Props = { photos: string[]; counterTop?: number };
@@ -32,7 +32,7 @@ export function PhotoCarousel({ photos, counterTop = 16 }: Props) {
       <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScrollEnd} scrollEventThrottle={16}>
         {list.map((uri, i) => (
           <Pressable key={`${uri}-${i}`} onPress={() => setViewerOpen(true)} testID={`carousel-photo-${i}`}>
-            <Image source={{ uri }} style={{ width, height }} contentFit="contain" transition={200} />
+            <FullPhoto uri={uri} style={{ width, height }} />
           </Pressable>
         ))}
       </ScrollView>

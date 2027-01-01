@@ -9,6 +9,7 @@ import PajNtaubPattern from "@/components/onboarding/PajNtaubPattern";
 import PillButton from "@/components/onboarding/PillButton";
 import BackButton from "@/components/onboarding/BackButton";
 import FreeTierWelcomeModal from "@/components/FreeTierWelcomeModal";
+import GrowAppModal from "@/components/GrowAppModal";
 import { useOnboarding } from "@/providers/OnboardingProvider";
 import { useT } from "@/providers/LanguageProvider";
 
@@ -32,9 +33,10 @@ export default function CompleteScreen() {
   }, [a1, a2]);
 
   const [showFreeTier, setShowFreeTier] = useState<boolean>(false);
+  const [showGrow, setShowGrow] = useState<boolean>(false);
 
   const go = async () => {
-    setShowFreeTier(true);
+    setShowGrow(true);
   };
 
   const finishAndGo = async () => {
@@ -79,6 +81,7 @@ export default function CompleteScreen() {
           <PillButton label={t("startSwiping")} onPress={go} variant="light" testID="start-swiping" />
         </View>
       </SafeAreaView>
+      <GrowAppModal visible={showGrow} onClose={() => { setShowGrow(false); setShowFreeTier(true); }} />
       <FreeTierWelcomeModal visible={showFreeTier} onClose={finishAndGo} onUpgrade={() => { setShowFreeTier(false); router.replace("/subscription"); void finish().catch((e) => console.log("[complete] background sync error", e)); }} />
     </View>
   );

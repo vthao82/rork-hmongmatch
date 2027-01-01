@@ -21,6 +21,7 @@ function useCardQuery(field: "status" | "createdBy", value: string | null) {
 
 export const usePendingCards = (isAdmin: boolean) => useCardQuery("status", isAdmin ? "pending" : null);
 export const useApprovedCards = (isAdmin: boolean) => useCardQuery("status", isAdmin ? "approved" : null);
+export const useAddedCards = (isAdmin: boolean) => useCardQuery("status", isAdmin ? "added" : null);
 
 export async function suggestCard(groupId: string, label: string): Promise<void> {
   const uid = auth.currentUser?.uid;

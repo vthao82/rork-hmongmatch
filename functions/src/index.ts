@@ -384,6 +384,7 @@ export const onCardReviewed = onDocumentUpdated("interestCards/{cardId}", async 
   const after = event.data?.after.data();
   if (!before || !after || before.status === after.status) return;
   if (after.status !== "approved" && after.status !== "rejected") return;
+  if (before.status !== "pending") return; // moving between Next update and Archive is silent
   const uid = after.createdBy as string | undefined;
   if (!uid) return;
   const label = String(after.label ?? "your card");

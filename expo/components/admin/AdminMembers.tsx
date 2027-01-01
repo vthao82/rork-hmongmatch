@@ -4,13 +4,13 @@ import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { Search } from "lucide-react-native";
 import Colors from "@/constants/colors";
-import { ago, fmt, setBlocked, deleteMember, type AdminUser } from "@/lib/admin";
+import { ago, fmt, setBlocked, deleteMember, addCompEmail, removeCompEmail, useCompEmails, type AdminUser } from "@/lib/admin";
 
 function Badge({ label, tone }: { label: string; tone: "gold" | "red" | "dim" }) {
   return <View style={[a.badge, tone === "gold" ? a.bGold : tone === "red" ? a.bRed : a.bDim]}><Text style={[a.badgeTxt, tone === "gold" && { color: Colors.indigo }]}>{label}</Text></View>;
 }
 
-function MemberRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
+function MemberRow({ u, onChanged, comp }: { u: AdminUser; onChanged: () => void; comp: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<boolean>(false);
   const toggle = () => Alert.alert(u.disabled ? "Unblock member?" : "Block member?", u.disabled ? `${u.name ?? u.email} will be able to sign in again.` : `${u.name ?? u.email} will be signed out, can't sign back in, and is hidden from everyone.`, [
@@ -27,6 +27,15 @@ function MemberRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
       try { await deleteMember(u.uid); onChanged(); } catch (e) { Alert.alert("Couldn't delete", e instanceof Error ? e.message : "Try again."); } finally { setBusy(false); }
     } },
   ]);
+  const email = (u.email ?? "").toLowerCase();
+  // Works for "Hide my email" Apple logins too: it uses the private relay address the account signed in with
+  const toggleComp = () => {
+    if (!email) { Alert.alert("No email on this account", "This member can't be added to the Unlimited list."); return; }
+    Alert.alert(comp ? "Remove free Unlimited?" : "Give free Unlimited?", `${u.name ?? email} (${email})`, [
+      { text: "Cancel", style: "cancel" },
+      { text: comp ? "Remove" : "Give Unlimited", onPress: () => void (comp ? removeCompEmail(email) : addCompEmail(email)).catch(() => Alert.alert("Couldn't update", "Please try again.")) },
+    ]);
+  };
   const activeNow = !!u.lastActive && Date.now() - u.lastActive < 5 * 60000;
   return (
     <View style={a.row} testID={`admin-member-${u.uid}`}>
@@ -47,6 +56,11 @@ function MemberRow({ u, onChanged }: { u: AdminUser; onChanged: () => void }) {
       <View style={{ gap: 8 }}>
         {u.onboarded ? <TouchableOpacity style={a.ghost} onPress={() => router.push(`/user/${u.uid}`)} testID={`admin-view-${u.uid}`}><Text style={a.ghostTxt}>View</Text></TouchableOpacity> : null}
         {!u.isAdmin ? (
+          <TouchableOpacity style={[a.ghost, comp && { borderColor: Colors.gold }]} onPress={toggleComp} testID={`admin-comp-toggle-${u.uid}`}>
+            <Text style={[a.ghostTxt, comp && { color: Colors.goldLight }]}>{comp ? "Remove Unlimited" : "Give Unlimited"}</Text>
+          </TouchableOpacity>
+        ) : null}
+        {!u.isAdmin ? (
           <TouchableOpacity style={[a.ghost, !u.disabled && a.danger]} onPress={toggle} disabled={busy} testID={`admin-block-${u.uid}`}>
             <Text style={[a.ghostTxt, !u.disabled && { color: "#FFF" }]}>{busy ? "…" : u.disabled ? "Unblock" : "Block"}</Text>
           </TouchableOpacity>
@@ -65,6 +79,7 @@ type Filter = { id: string; label: string; test: (u: AdminUser) => boolean };
 
 export function AdminMembers({ users, onChanged, filter, onClearFilter }: { users: AdminUser[]; onChanged: () => void; filter?: Filter | null; onClearFilter?: () => void }) {
   const [q, setQ] = useState<string>("");
+  const compSet = new Set(useCompEmails());
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     return users
@@ -83,7 +98,7 @@ export function AdminMembers({ users, onChanged, filter, onClearFilter }: { user
         </TouchableOpacity>
       ) : null}
       <Text style={a.count} testID="admin-members-count">{list.length} of {users.length} members · newest first</Text>
-      {list.map((u) => <MemberRow key={u.uid} u={u} onChanged={onChanged} />)}
+      {list.map((u) => <MemberRow key={u.uid} u={u} onChanged={onChanged} comp={compSet.has((u.email ?? "").toLowerCase())} />)}
     </View>
   );
 }

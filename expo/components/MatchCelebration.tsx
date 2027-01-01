@@ -97,7 +97,7 @@ const st = StyleSheet.create({
   tiltLeft: { marginRight: -18, zIndex: 1 },
   photo: { width: 140, height: 186, backgroundColor: "#2a1a20" },
   heart: { position: "absolute", bottom: -22, alignSelf: "center", width: 52, height: 52, borderRadius: 26, backgroundColor: Colors.crimson, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: "#0c0408", zIndex: 2 },
-  cta: { backgroundColor: Colors.gold, paddingVertical: 16, borderRadius: 999, width: "100%", alignItems: "center" },
+  cta: { backgroundColor: Colors.gold, paddingVertical: 16, borderRadius: 999, width: "100%", maxWidth: 420, alignItems: "center" },
   ctaTxt: { color: "#1a1404", fontSize: 16, fontWeight: "800" as const },
   later: { paddingVertical: 16 },
   laterTxt: { color: "rgba(255,255,255,0.75)", fontSize: 15, fontWeight: "600" as const },

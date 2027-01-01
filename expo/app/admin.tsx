@@ -1,18 +1,19 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Stack, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Colors from "@/constants/colors";
 import RedBackground from "@/components/RedBackground";
 import { useIsAdmin, usePendingEvents } from "@/lib/events";
-import { usePendingCards, useApprovedCards } from "@/lib/interestCards";
+import { usePendingCards, useApprovedCards, useAddedCards, type SuggestedCard } from "@/lib/interestCards";
 import { AdminCardRequests, AdminNextUpdate } from "@/components/admin/AdminCards";
-import { listUsers, useErrorLogs, type AdminUser } from "@/lib/admin";
+import { listUsers, type AdminUser } from "@/lib/admin";
 import { AdminMembers } from "@/components/admin/AdminMembers";
-import { AdminUnlimited, AdminErrors } from "@/components/admin/AdminLists";
+import { AdminUnlimited } from "@/components/admin/AdminLists";
 import { WEB_READABLE } from "@/lib/webSetup";
 
-type Tab = "overview" | "members" | "requests" | "updates" | "unlimited" | "errors";
-const TABS: { id: Tab; label: string }[] = [{ id: "overview", label: "Overview" }, { id: "members", label: "Members" }, { id: "requests", label: "Card requests" }, { id: "updates", label: "Next update" }, { id: "unlimited", label: "Unlimited list" }, { id: "errors", label: "Error log" }];
+type Tab = "overview" | "members" | "updates" | "unlimited";
+const TABS: { id: Tab; label: string }[] = [{ id: "overview", label: "Overview" }, { id: "members", label: "Members" }, { id: "updates", label: "Next update" }, { id: "unlimited", label: "Unlimited list" }];
 const DAY = 864e5;
 
 export type MemberFilter = { id: string; label: string; test: (u: AdminUser) => boolean };
@@ -37,11 +38,10 @@ function Stat({ n, label, onPress, id }: { n: number | string; label: string; on
   );
 }
 
-function Overview({ users, pending, errors, onGo, onFilter }: { users: AdminUser[]; pending: number; errors: number; onGo: (t: Tab | "events") => void; onFilter: (f: MemberFilter) => void }) {
+function Overview({ users, pending, cards, onGo, onFilter }: { users: AdminUser[]; pending: number; cards: SuggestedCard[]; onGo: (t: Tab | "events") => void; onFilter: (f: MemberFilter) => void }) {
   const unfinished = users.filter(UNFINISHED.test).length;
   const tips = [
-    pending > 0 ? { t: `${pending} events or card ideas waiting for your review`, go: () => onGo("events"), id: "events" } : null,
-    errors > 0 ? { t: `${errors} app errors recorded; check what they mean`, go: () => onGo("errors"), id: "errors" } : null,
+    pending > 0 ? { t: `${pending} event${pending === 1 ? "" : "s"} waiting for your review`, go: () => onGo("events"), id: "events" } : null,
     unfinished > 0 ? { t: `${unfinished} sign-up${unfinished === 1 ? "" : "s"} never finished their profile (includes Google test bots)`, go: () => onFilter(UNFINISHED), id: "unfinished" } : null,
   ].filter(Boolean) as { t: string; go: () => void; id: string }[];
   return (
@@ -53,7 +53,8 @@ function Overview({ users, pending, errors, onGo, onFilter }: { users: AdminUser
         ))}
       </View>
       <Text style={s.h2}>Needs your attention</Text>
-      {tips.length === 0 ? <Text style={s.muted}>All caught up.</Text> : tips.map((x) => (
+      <AdminCardRequests cards={cards} />
+      {tips.length === 0 && cards.length === 0 ? <Text style={s.muted}>All caught up.</Text> : tips.map((x) => (
         <TouchableOpacity key={x.id} style={s.tip} onPress={x.go} testID={`admin-tip-${x.id}`}><Text style={s.tipTxt}>{x.t}</Text><Text style={s.tipGo}>Open →</Text></TouchableOpacity>
       ))}
     </View>
@@ -63,6 +64,7 @@ function Overview({ users, pending, errors, onGo, onFilter }: { users: AdminUser
 export default function AdminScreen() {
   const router = useRouter();
   const isAdmin = useIsAdmin();
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>("overview");
   const [filter, setFilter] = useState<MemberFilter | null>(null);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
@@ -71,7 +73,7 @@ export default function AdminScreen() {
   const pendingEvents = usePendingEvents(isAdmin);
   const pendingCards = usePendingCards(isAdmin);
   const approvedCards = useApprovedCards(isAdmin);
-  const errors = useErrorLogs();
+  const addedCards = useAddedCards(isAdmin);
   const load = useCallback(() => {
     setErr("");
     listUsers().then((r) => { setUsers(r.users); setPartial(!r.full); }).catch((e) => setErr(e?.message ?? "Couldn't load members."));
@@ -91,20 +93,18 @@ export default function AdminScreen() {
       <View style={s.ct}>
         <RedBackground />
         <ScrollView contentContainerStyle={[s.scroll, WEB_READABLE, { maxWidth: 900 }]} keyboardShouldPersistTaps="handled" testID="admin-screen">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {TABS.map((x) => (
-              <TouchableOpacity key={x.id} style={[s.tab, tab === x.id && s.tabOn]} onPress={() => { setTab(x.id); setFilter(null); }} testID={`admin-tab-${x.id}`}>
-                <Text style={[s.tabTxt, tab === x.id && s.tabTxtOn]}>{x.label}{x.id === "errors" && errors.length ? ` (${errors.length})` : x.id === "requests" && pendingCards.length ? ` (${pendingCards.length})` : x.id === "updates" && approvedCards.length ? ` (${approvedCards.length})` : ""}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-          <View style={{ marginTop: 18 }}>
-            {partial && tab !== "errors" ? <Text style={[s.muted, { fontSize: 12, marginBottom: 12 }]} testID="admin-partial-note">Showing members from the database. Last sign-in dates appear once the admin sign-in tool is reachable.</Text> : null}
-            {tab === "requests" ? <AdminCardRequests cards={pendingCards} /> : tab === "updates" ? <AdminNextUpdate cards={approvedCards} /> : tab === "errors" ? <AdminErrors /> : tab === "unlimited" ? <AdminUnlimited users={users ?? []} /> : err ? <Text style={s.muted} testID="admin-load-error">{err}</Text> : !users ? <ActivityIndicator color="#FFF" /> : tab === "overview" ? (
-              <Overview users={users} pending={pendingEvents.length} errors={errors.length} onGo={(t) => (t === "events" ? router.push("/events") : setTab(t))} onFilter={(f) => { setFilter(f); setTab("members"); }} />
-            ) : <AdminMembers users={users} onChanged={load} filter={filter} onClearFilter={() => setFilter(null)} />}
-          </View>
+          {partial ? <Text style={[s.muted, { fontSize: 12, marginBottom: 12 }]} testID="admin-partial-note">Showing members from the database. Last sign-in dates appear once the admin sign-in tool is reachable.</Text> : null}
+          {tab === "updates" ? <AdminNextUpdate cards={approvedCards} archived={addedCards} /> : tab === "unlimited" ? <AdminUnlimited users={users ?? []} /> : err ? <Text style={s.muted} testID="admin-load-error">{err}</Text> : !users ? <ActivityIndicator color="#FFF" /> : tab === "overview" ? (
+            <Overview users={users} pending={pendingEvents.length} cards={pendingCards} onGo={(t) => (t === "events" ? router.push("/events") : setTab(t))} onFilter={(f) => { setFilter(f); setTab("members"); }} />
+          ) : <AdminMembers users={users} onChanged={load} filter={filter} onClearFilter={() => setFilter(null)} />}
         </ScrollView>
+        <View style={[s.tabBar, { paddingBottom: 10 + insets.bottom }]} testID="admin-tabbar">
+          {TABS.map((x) => (
+            <TouchableOpacity key={x.id} style={[s.tab, tab === x.id && s.tabOn]} onPress={() => { setTab(x.id); setFilter(null); }} testID={`admin-tab-${x.id}`}>
+              <Text style={[s.tabTxt, tab === x.id && s.tabTxtOn]} numberOfLines={1}>{x.label}{x.id === "overview" && pendingCards.length ? ` (${pendingCards.length})` : x.id === "updates" && approvedCards.length ? ` (${approvedCards.length})` : ""}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
     </>
   );
@@ -114,7 +114,8 @@ const s = StyleSheet.create({
   ct: { flex: 1, backgroundColor: Colors.indigo },
   center: { alignItems: "center", justifyContent: "center" },
   scroll: { padding: 18, paddingBottom: 60 },
-  tab: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, borderWidth: 1, borderColor: "rgba(255,255,255,0.3)" },
+  tabBar: { flexDirection: "row", justifyContent: "center", gap: 6, paddingTop: 10, paddingHorizontal: 8, backgroundColor: "#0a0207", borderTopWidth: 1, borderTopColor: "rgba(212,168,67,0.25)" },
+  tab: { flexShrink: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 9, borderWidth: 1, borderColor: "rgba(255,255,255,0.3)" },
   tabOn: { backgroundColor: Colors.gold, borderColor: Colors.gold },
   tabTxt: { color: "#FFF", fontWeight: "700" as const },
   tabTxtOn: { color: Colors.indigo },

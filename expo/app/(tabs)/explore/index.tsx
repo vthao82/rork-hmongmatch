@@ -2,7 +2,8 @@ import React, { useCallback, useMemo, useState, useEffect } from "react";
 import { View, Text, StyleSheet, Dimensions, FlatList, TouchableOpacity, Modal, Platform, ActivityIndicator, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { MapPin, BadgeCheck, X, Heart, RotateCcw, MessageCircle, Zap, Crown, SlidersHorizontal } from "lucide-react-native";
+import { MapPin, BadgeCheck, X, Heart, RotateCcw, MessageCircle, Zap, Crown, SlidersHorizontal, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { FullPhoto } from "@/components/FullPhoto";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -25,18 +26,31 @@ const W = Platform.OS === "web" ? { ...Dimensions.get("window"), width: Math.min
 
 function PhotoCarousel({ photos, height }: { photos: string[]; height: number }) {
   const [idx, setIdx] = useState<number>(0);
+  const many = photos.length > 1;
+  // Browsers: no swiping with a mouse, so show one photo with arrows that loop around
+  const go = (d: number) => setIdx((i) => (i + d + photos.length) % photos.length);
   return (
     <View style={st.carouselWrap}>
-      <FlatList
-        data={photos}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / W.width))}
-        keyExtractor={(_, i) => `p-${i}`}
-        renderItem={({ item }) => <Image source={{ uri: item }} style={[st.photo, { height }]} contentFit="cover" contentPosition="top" transition={200} />}
-      />
-      {photos.length > 1 && (
+      {Platform.OS === "web" ? (
+        <FullPhoto uri={photos[idx] ?? photos[0]} style={[st.photo, { height }]} />
+      ) : (
+        <FlatList
+          data={photos}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => setIdx(Math.round(e.nativeEvent.contentOffset.x / (W.width - 24)))}
+          keyExtractor={(_, i) => `p-${i}`}
+          renderItem={({ item }) => <FullPhoto uri={item} style={[st.photo, { height }]} />}
+        />
+      )}
+      {Platform.OS === "web" && many && (
+        <>
+          <TouchableOpacity style={[st.arrow, { left: 12 }]} onPress={() => go(-1)} testID="explore-photo-prev"><ChevronLeft size={26} color="#FFF" /></TouchableOpacity>
+          <TouchableOpacity style={[st.arrow, { right: 12 }]} onPress={() => go(1)} testID="explore-photo-next"><ChevronRight size={26} color="#FFF" /></TouchableOpacity>
+        </>
+      )}
+      {many && (
         <View style={st.dots} pointerEvents="none">
           {photos.map((_, i) => (
             <View key={i} style={[st.dot, i === idx && st.dotActive]} />
@@ -271,7 +285,7 @@ export default function BrowseScreen() {
         ) : (
           <View style={{ flex: 1 }}>
             <View style={{ height: cardHeight }}>
-              <ProfileCard profile={current} height={cardHeight} />
+              <ProfileCard key={current.id} profile={current} height={cardHeight} />
             </View>
             <View style={st.actions}>
               <TouchableOpacity onPress={onDislike} style={[st.actBtn, { borderColor: Colors.nope }]} testID={`dislike-${current.id}`} activeOpacity={0.75} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -345,6 +359,7 @@ const st = StyleSheet.create({
   cardArea: { flex: 1, paddingHorizontal: 12, paddingTop: 4, paddingBottom: 10 },
   card: { borderRadius: 22, overflow: "hidden", backgroundColor: "#111", borderWidth: 1, borderColor: "rgba(212,168,67,0.18)" },
   carouselWrap: { flex: 1 },
+  arrow: { position: "absolute", top: "45%" as unknown as number, width: 46, height: 46, borderRadius: 23, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", zIndex: 5 },
   photo: { width: W.width - 24, height: "100%" },
   shade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "55%" },
   dots: { position: "absolute", top: 12, left: 0, right: 0, flexDirection: "row", justifyContent: "center", gap: 4 },

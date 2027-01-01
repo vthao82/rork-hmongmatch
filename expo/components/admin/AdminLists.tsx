@@ -20,6 +20,7 @@ export function AdminUnlimited({ users }: { users: AdminUser[] }) {
   return (
     <View testID="admin-unlimited">
       <Text style={u.help}>Add an email and that person gets Unlimited free, whether they sign in with email and password, Google or Apple, as long as the email matches.</Text>
+      <Text style={[u.help, { marginTop: 8, fontSize: 13 }]} testID="admin-comp-apple-tip">Apple "Hide my email" members: their account email is a private address ending in @privaterelay.appleid.com. The easiest way is Members → find them by name → Give Unlimited, which adds that private address for you.</Text>
       <View style={[a.search, { marginTop: 12 }]}>
         <TextInput style={a.searchInput} value={email} onChangeText={setEmail} placeholder="name@example.com" placeholderTextColor="rgba(255,255,255,0.45)" autoCapitalize="none" keyboardType="email-address" onSubmitEditing={() => void add()} testID="admin-comp-email-input" />
         <TouchableOpacity style={u.addBtn} onPress={() => void add()} testID="admin-comp-email-add"><Text style={u.addTxt}>Add</Text></TouchableOpacity>
