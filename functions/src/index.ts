@@ -364,7 +364,7 @@ async function deleteAuthUser(uid: string): Promise<void> {
 }
 
 /** Deleting someone in Firebase Console → Authentication also wipes their profile. */
-export const onAuthUserDeleted = functionsV1.runWith({ failurePolicy: true }).auth.user().onDelete(async (user) => {
+export const onAuthUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
   await purgeUser(user.uid);
 });
 
