@@ -11,7 +11,7 @@
     "splash": {
       "image": "./assets/images/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#000000"
+      "backgroundColor": "#c0152f"
     },
     "ios": {
       "supportsTablet": false,
@@ -36,7 +36,7 @@
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#390613"
+        "backgroundColor": "#3d0204"
       },
       "package": "com.hmongdate.app",
       "intentFilters": [

@@ -140,7 +140,6 @@ export default function WebLanding() {
             <Text style={s.sub}>The dating app for Hmong singles who value culture, family and real commitment. Swipe on your phone or right here on your computer.</Text>
             <View style={s.ctaRow}>
               <TouchableOpacity style={s.cta} onPress={login} testID="landing-create-account"><Text style={s.ctaTxt}>Join free</Text></TouchableOpacity>
-              <TouchableOpacity style={s.ctaGhost} onPress={login} testID="landing-login"><Text style={s.ctaGhostTxt}>I have an account</Text></TouchableOpacity>
             </View>
             <StoreButtons />
             <Text style={s.trust}>Selfie-verified members  ·  Free to join  ·  Made by Hmong, for Hmong</Text>

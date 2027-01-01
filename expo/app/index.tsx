@@ -18,7 +18,7 @@ export default function Index() {
   if (!ready) {
     return (
       <View style={s.c} testID="boot-loader">
-        <ActivityIndicator color={Colors.crimson} />
+        <ActivityIndicator color={Colors.gold} />
       </View>
     );
   }
@@ -29,5 +29,5 @@ export default function Index() {
 }
 
 const s = StyleSheet.create({
-  c: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: Colors.dark.bg },
+  c: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: Colors.crimson },
 });

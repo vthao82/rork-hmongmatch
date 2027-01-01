@@ -1,5 +1,5 @@
 import { randomBytes } from "crypto";
-import { onDocumentCreated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentWritten, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { setGlobalOptions, logger } from "firebase-functions/v2";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { onCall, onRequest, HttpsError } from "firebase-functions/v2/https";
@@ -15,7 +15,7 @@ setGlobalOptions({ region: "us-central1", maxInstances: 10 });
 const db = getFirestore();
 const expo = new Expo();
 
-type Kind = "messages" | "matches" | "likes" | "events";
+type Kind = "messages" | "matches" | "likes" | "events" | "updates";
 
 async function nameOf(uid: string): Promise<string> {
   const s = await db.doc(`users/${uid}`).get();
@@ -376,4 +376,36 @@ export const appleAuthCallback = onRequest(async (req, res) => {
   res.set("Cache-Control", "no-store");
   res.set("Location", target);
   res.status(303).send(`<!doctype html><meta name="viewport" content="width=device-width"><meta name="theme-color" content="#0c0719"><body style="margin:0;background:#0c0719;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div><p style="font-size:16px">Signing you in…</p><a href="${href}" style="color:#e0b85c;font-size:14px">Tap here if the app doesn't open</a></div></body>`);
+});
+
+/** Card suggestion approved/rejected → note in the app + push to the member who suggested it. */
+export const onCardReviewed = onDocumentUpdated("interestCards/{cardId}", async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  if (!before || !after || before.status === after.status) return;
+  if (after.status !== "approved" && after.status !== "rejected") return;
+  const uid = after.createdBy as string | undefined;
+  if (!uid) return;
+  const label = String(after.label ?? "your card");
+  const approved = after.status === "approved";
+  const title = approved ? "Your idea was approved!" : "About your card idea";
+  const body = approved
+    ? `Thanks for suggesting "${label}". It was approved and will be added in a future update.`
+    : `Thanks for suggesting "${label}". The admin has rejected this request.`;
+  await db.collection(`users/${uid}/notices`).add({ title, body, read: false, createdAt: FieldValue.serverTimestamp(), cardId: event.params.cardId });
+  await sendTo(uid, "updates", { title, body, data: { type: "notice" } });
+});
+
+/** A phone belongs to whoever signed in on it last: drop its token from any other account. */
+export const onPushTokenWrite = onDocumentWritten("users/{uid}/private/push", async (event) => {
+  const token = event.data?.after.get("token") as string | undefined;
+  if (!token || token === event.data?.before.get("token")) return;
+  const { uid } = event.params;
+  const ref = db.doc(`pushTokens/${token.replace(/\//g, "_")}`);
+  const prev = (await ref.get()).get("uid") as string | undefined;
+  if (prev && prev !== uid) {
+    const other = db.doc(`users/${prev}/private/push`);
+    if ((await other.get()).get("token") === token) await other.update({ token: FieldValue.delete() });
+  }
+  await ref.set({ uid, updatedAt: FieldValue.serverTimestamp() });
 });

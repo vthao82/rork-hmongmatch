@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp, deleteField } from "firebase/firestore";
 import { db, auth } from "@/lib/firebase";
 
 type NotificationsModule = typeof import("expo-notifications");
@@ -71,6 +71,13 @@ export async function syncPushToken(): Promise<void> {
   }
 }
 
+/** On sign-out, stop this phone getting the account's alerts. */
+export async function clearPushToken(): Promise<void> {
+  const me = auth.currentUser;
+  if (!me || Platform.OS === "web") return;
+  await setDoc(doc(db, "users", me.uid, "private", "push"), { token: deleteField(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+}
+
 export async function loadPushPrefs(): Promise<PushPrefs> {
   const me = auth.currentUser;
   if (!me) return DEFAULT_PUSH_PREFS;
@@ -99,6 +106,7 @@ export function usePushRouting() {
       else if (data.type === "match" && data.otherUid) router.push(`/chat/${data.otherUid}`);
       else if (data.type === "like") router.push("/(tabs)/likes" as never);
       else if (data.type === "event" && data.eventId) router.push(`/events/${data.eventId}`);
+      else if (data.type === "notice") router.push("/(tabs)/interests" as never);
     };
     N.getLastNotificationResponseAsync().then((r) => go(r?.notification.request.content.data as never)).catch(() => {});
     const sub = N.addNotificationResponseReceivedListener((r) => go(r.notification.request.content.data as never));

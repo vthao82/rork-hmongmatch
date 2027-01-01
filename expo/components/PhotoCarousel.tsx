@@ -8,7 +8,9 @@ type Props = { photos: string[]; counterTop?: number };
 
 /** Full-width swipeable gallery showing each whole photo (never cropped); tap to zoom. */
 export function PhotoCarousel({ photos, counterTop = 16 }: Props) {
-  const { width, height: screenH } = useWindowDimensions();
+  const { width: winW, height: screenH } = useWindowDimensions();
+  const [boxW, setBoxW] = useState<number>(0);
+  const width = boxW || winW;
   const height = Math.round(Math.min((width * 4) / 3, screenH * 0.72));
   const [index, setIndex] = useState<number>(0);
   const [viewerOpen, setViewerOpen] = useState<boolean>(false);
@@ -26,7 +28,7 @@ export function PhotoCarousel({ photos, counterTop = 16 }: Props) {
   };
 
   return (
-    <View style={{ height, width, backgroundColor: "#000" }} testID="photo-carousel">
+    <View style={{ height, width: "100%", backgroundColor: "#000" }} onLayout={(e) => setBoxW(Math.round(e.nativeEvent.layout.width))} testID="photo-carousel">
       <ScrollView ref={ref} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScrollEnd} scrollEventThrottle={16}>
         {list.map((uri, i) => (
           <Pressable key={`${uri}-${i}`} onPress={() => setViewerOpen(true)} testID={`carousel-photo-${i}`}>
@@ -35,7 +37,7 @@ export function PhotoCarousel({ photos, counterTop = 16 }: Props) {
         ))}
       </ScrollView>
       {list.length > 1 && (
-        <View style={[st.counter, { top: counterTop }]} pointerEvents="none" testID="photo-counter">
+        <View style={[st.counter, Platform.OS === "web" ? { bottom: 16 } : { top: counterTop }]} pointerEvents="none" testID="photo-counter">
           <Text style={st.counterTxt}>{index + 1}/{list.length}</Text>
         </View>
       )}

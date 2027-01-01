@@ -3,7 +3,7 @@ import { collection, query, where, onSnapshot, addDoc, updateDoc, deleteDoc, doc
 import { auth, db } from "@/lib/firebase";
 import { useAuth } from "@/providers/AuthProvider";
 
-export type SuggestedCard = { id: string; groupId: string; label: string; status: "pending" | "approved" | "rejected"; createdBy: string };
+export type SuggestedCard = { id: string; groupId: string; label: string; status: "pending" | "approved" | "rejected" | "added"; createdBy: string };
 
 function useCardQuery(field: "status" | "createdBy", value: string | null) {
   const { user } = useAuth();
@@ -20,6 +20,7 @@ function useCardQuery(field: "status" | "createdBy", value: string | null) {
 }
 
 export const usePendingCards = (isAdmin: boolean) => useCardQuery("status", isAdmin ? "pending" : null);
+export const useApprovedCards = (isAdmin: boolean) => useCardQuery("status", isAdmin ? "approved" : null);
 
 export async function suggestCard(groupId: string, label: string): Promise<void> {
   const uid = auth.currentUser?.uid;
@@ -27,6 +28,6 @@ export async function suggestCard(groupId: string, label: string): Promise<void>
   await addDoc(collection(db, "interestCards"), { groupId, label: label.trim(), status: "pending", createdBy: uid, createdAt: serverTimestamp() });
 }
 
-export const reviewCard = (id: string, status: "approved" | "rejected") => updateDoc(doc(db, "interestCards", id), { status, reviewedAt: serverTimestamp() });
+export const reviewCard = (id: string, status: "approved" | "rejected" | "added") => updateDoc(doc(db, "interestCards", id), { status, reviewedAt: serverTimestamp() });
 export const removeCard = (id: string) => deleteDoc(doc(db, "interestCards", id));
 

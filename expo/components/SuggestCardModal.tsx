@@ -18,7 +18,7 @@ export default function SuggestCardModal({ group, onClose }: Props) {
     try {
       await suggestCard(group.id, label);
       onClose();
-      Alert.alert("Thanks for the idea!", `"${label.trim()}" was sent to our team. We review every idea and may add it to ${group.title} in a future update.`);
+      Alert.alert("Sent for review", `Thanks! "${label.trim()}" was sent to the admin for review. You'll get a note here once it's approved or declined.`);
     } catch (e) {
       Alert.alert("Couldn't send", e instanceof Error ? e.message : "Please try again.");
     } finally {

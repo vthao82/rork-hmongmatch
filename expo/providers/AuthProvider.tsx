@@ -10,7 +10,7 @@ import {
   type User,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase";
-import { syncPushToken } from "@/lib/notifications";
+import { syncPushToken, clearPushToken } from "@/lib/notifications";
 import { googleSignIn, googleSignOut } from "@/lib/googleSignIn";
 import {
   initRevenueCat,
@@ -144,6 +144,7 @@ export const [AuthProvider, useAuth] = createContextHook<AuthState>(() => {
 
   const signOut = useCallback(async () => {
     try {
+      await clearPushToken();
       await googleSignOut();
       await firebaseSignOut(auth);
     } catch (e) {

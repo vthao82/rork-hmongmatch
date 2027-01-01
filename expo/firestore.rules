@@ -85,6 +85,12 @@ service cloud.firestore {
     }
 
     // Inbox of likes I've received — I can read it, only the liker can write their own entry
+    match /users/{uid}/notices/{noticeId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+    }
+
     match /users/{uid}/likesReceived/{likerUid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create, update, delete: if request.auth != null && request.auth.uid == likerUid;

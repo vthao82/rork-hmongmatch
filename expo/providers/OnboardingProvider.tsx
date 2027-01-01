@@ -171,6 +171,12 @@ export const [OnboardingProvider, useOnboarding] = createContextHook(() => {
         if (!local && legacy) local = legacy;
         await AsyncStorage.multiRemove([LEGACY_KEY, LEGACY_DONE]).catch(() => {});
       }
+      // Returning member: open straight away from the saved copy, then refresh from the server below
+      if (localDone && local && !cancelled) {
+        setData({ ...defaults, ...local });
+        setCompleted(true);
+        setHydratedFor(uid);
+      }
 
       let profile: Record<string, unknown> | undefined;
       let draft: Partial<OnboardingData> | undefined;

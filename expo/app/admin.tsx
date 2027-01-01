@@ -4,14 +4,15 @@ import { Stack, useRouter } from "expo-router";
 import Colors from "@/constants/colors";
 import RedBackground from "@/components/RedBackground";
 import { useIsAdmin, usePendingEvents } from "@/lib/events";
-import { usePendingCards } from "@/lib/interestCards";
+import { usePendingCards, useApprovedCards } from "@/lib/interestCards";
+import { AdminCardRequests, AdminNextUpdate } from "@/components/admin/AdminCards";
 import { listUsers, useErrorLogs, type AdminUser } from "@/lib/admin";
 import { AdminMembers } from "@/components/admin/AdminMembers";
 import { AdminUnlimited, AdminErrors } from "@/components/admin/AdminLists";
 import { WEB_READABLE } from "@/lib/webSetup";
 
-type Tab = "overview" | "members" | "unlimited" | "errors";
-const TABS: { id: Tab; label: string }[] = [{ id: "overview", label: "Overview" }, { id: "members", label: "Members" }, { id: "unlimited", label: "Unlimited list" }, { id: "errors", label: "Error log" }];
+type Tab = "overview" | "members" | "requests" | "updates" | "unlimited" | "errors";
+const TABS: { id: Tab; label: string }[] = [{ id: "overview", label: "Overview" }, { id: "members", label: "Members" }, { id: "requests", label: "Card requests" }, { id: "updates", label: "Next update" }, { id: "unlimited", label: "Unlimited list" }, { id: "errors", label: "Error log" }];
 const DAY = 864e5;
 
 export type MemberFilter = { id: string; label: string; test: (u: AdminUser) => boolean };
@@ -69,6 +70,7 @@ export default function AdminScreen() {
   const [partial, setPartial] = useState(false);
   const pendingEvents = usePendingEvents(isAdmin);
   const pendingCards = usePendingCards(isAdmin);
+  const approvedCards = useApprovedCards(isAdmin);
   const errors = useErrorLogs();
   const load = useCallback(() => {
     setErr("");
@@ -92,14 +94,14 @@ export default function AdminScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {TABS.map((x) => (
               <TouchableOpacity key={x.id} style={[s.tab, tab === x.id && s.tabOn]} onPress={() => { setTab(x.id); setFilter(null); }} testID={`admin-tab-${x.id}`}>
-                <Text style={[s.tabTxt, tab === x.id && s.tabTxtOn]}>{x.label}{x.id === "errors" && errors.length ? ` (${errors.length})` : ""}</Text>
+                <Text style={[s.tabTxt, tab === x.id && s.tabTxtOn]}>{x.label}{x.id === "errors" && errors.length ? ` (${errors.length})` : x.id === "requests" && pendingCards.length ? ` (${pendingCards.length})` : x.id === "updates" && approvedCards.length ? ` (${approvedCards.length})` : ""}</Text>
               </TouchableOpacity>
             ))}
           </ScrollView>
           <View style={{ marginTop: 18 }}>
             {partial && tab !== "errors" ? <Text style={[s.muted, { fontSize: 12, marginBottom: 12 }]} testID="admin-partial-note">Showing members from the database. Last sign-in dates appear once the admin sign-in tool is reachable.</Text> : null}
-            {tab === "errors" ? <AdminErrors /> : tab === "unlimited" ? <AdminUnlimited users={users ?? []} /> : err ? <Text style={s.muted} testID="admin-load-error">{err}</Text> : !users ? <ActivityIndicator color="#FFF" /> : tab === "overview" ? (
-              <Overview users={users} pending={pendingEvents.length + pendingCards.length} errors={errors.length} onGo={(t) => (t === "events" ? router.push("/events") : setTab(t))} onFilter={(f) => { setFilter(f); setTab("members"); }} />
+            {tab === "requests" ? <AdminCardRequests cards={pendingCards} /> : tab === "updates" ? <AdminNextUpdate cards={approvedCards} /> : tab === "errors" ? <AdminErrors /> : tab === "unlimited" ? <AdminUnlimited users={users ?? []} /> : err ? <Text style={s.muted} testID="admin-load-error">{err}</Text> : !users ? <ActivityIndicator color="#FFF" /> : tab === "overview" ? (
+              <Overview users={users} pending={pendingEvents.length} errors={errors.length} onGo={(t) => (t === "events" ? router.push("/events") : setTab(t))} onFilter={(f) => { setFilter(f); setTab("members"); }} />
             ) : <AdminMembers users={users} onChanged={load} filter={filter} onClearFilter={() => setFilter(null)} />}
           </View>
         </ScrollView>
