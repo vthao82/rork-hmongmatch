@@ -29,7 +29,7 @@ export default function ProfileStackScreen() {
   const router = useRouter();
   const ins = useSafeAreaInsets();
   const stack = useProfileStack();
-  const { byId } = useAllProfiles();
+  const { byId } = useAllProfiles(stack?.ids ?? []);
   const { isPaid, consumeRewind, remaining } = useTier();
   const viewsLeft = useCategoryViewsLeft(isPaid);
   const { consume: addLike } = useLikes();

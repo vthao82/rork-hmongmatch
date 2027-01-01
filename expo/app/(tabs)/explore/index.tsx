@@ -114,7 +114,7 @@ export default function BrowseScreen() {
   const t = useT();
   const { isPaid, usage, remaining, consumeLike, consumeDislike, consumeRewind, startBoost, stopBoost, boostActive, showLimitModal, setShowLimitModal, show75Modal, setShow75Modal } = useTier();
   const { consume: addLike, unlike } = useLikes();
-  const { profiles: liveProfiles, loading: loadingProfiles, error: profilesError, reload: reloadProfiles } = useDiscoverProfiles();
+  const { profiles: liveProfiles, loading: loadingProfiles, error: profilesError, more, loadMore, reload: reloadProfiles } = useDiscoverProfiles();
   // Local session-only dismissed set. The Firestore swipes doc is the
   // source of truth across sessions (filtered in useDiscoverProfiles); this
   // set only prevents showing the same person twice within a single screen
@@ -138,6 +138,9 @@ export default function BrowseScreen() {
   const queue = useMemo(() => matching.filter(p => !dismissedIds.has(p.id)), [matching, dismissedIds]);
 
   const current = queue[0];
+  useEffect(() => {
+    if (!current && more && !loadingProfiles && !profilesError) loadMore();
+  }, [current, more, loadingProfiles, profilesError, loadMore]);
 
   const advance = useCallback((liked: boolean) => {
     if (!current) return;
@@ -201,15 +204,18 @@ export default function BrowseScreen() {
 
   const boostLeft = useBoostLeft(boostActive ? usage.boostActiveUntil : undefined);
 
-  const toggleBoost = useCallback(() => {
+  const toggleBoost = useCallback(async () => {
+    const syncError = () => Alert.alert("Boost not updated", "Check your connection and try again.");
     if (boostActive) {
       Alert.alert("Turn off boost?", "Your boost for this hour will end now and still counts toward this month.", [
         { text: "Keep boosting", style: "cancel" },
-        { text: "Turn off", style: "destructive", onPress: stopBoost },
+        { text: "Turn off", style: "destructive", onPress: () => { void stopBoost().catch(syncError); } },
       ]);
       return;
     }
-    if (startBoost()) {
+    let started: boolean;
+    try { started = await startBoost(); } catch { syncError(); return; }
+    if (started) {
       Alert.alert("Boost is on", "Your profile is boosted and will expire in 1 hour.");
     } else if (!isPaid) {
       setShowLimitModal(true);
@@ -250,7 +256,7 @@ export default function BrowseScreen() {
       </View>
 
       <View style={[st.cardArea, Platform.OS === "web" && { width: "100%", maxWidth: CARD_MAX, alignSelf: "center" }]} onLayout={Platform.OS === "web" ? (e) => setAreaH(e.nativeEvent.layout.height) : undefined}>
-        {loadingProfiles ? (
+        {loadingProfiles || (!current && more) ? (
           <View style={st.empty}>
             <ActivityIndicator size="large" color={Colors.gold} />
             <Text style={st.emptyTitle}>Finding people…</Text>

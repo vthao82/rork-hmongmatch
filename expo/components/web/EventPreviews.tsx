@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import { collection, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { MapPin, Clock, Users } from "lucide-react-native";
+import { venueTimeZone } from "@/lib/events";
 import { db } from "@/lib/firebase";
 
-type PublicEvent = { id: string; title: string; description: string; venue: string; city: string; state: string; timeText: string; startsAt: number; goingCount: number };
+type PublicEvent = { id: string; title: string; description: string; venue: string; city: string; state: string; timeText: string; timeZone?: string; startsAt: number; goingCount: number };
 
 const SERIF = "'Playfair Display', Georgia, serif";
 const SANS = "'Manrope', 'Helvetica Neue', Arial, sans-serif";
@@ -14,7 +15,7 @@ function usePublicEvents() {
   const [events, setEvents] = useState<PublicEvent[]>([]);
   useEffect(() => {
     getDocs(query(collection(db, "publicEvents"), where("startsAt", ">", Date.now()), orderBy("startsAt", "asc"), limit(6)))
-      .then((snap) => setEvents(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PublicEvent, "id">) }))))
+      .then((snap) => setEvents(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PublicEvent, "id">), timeZone: venueTimeZone(d.get("timeZone")) }))))
       .catch((e) => console.log("[landing] events error", e));
   }, []);
   return events;
@@ -27,14 +28,14 @@ function EventCard({ e, onJoin, wide }: { e: PublicEvent; onJoin: () => void; wi
   return (
     <Pressable onPress={onJoin} onHoverIn={() => setHover(true)} onHoverOut={() => setHover(false)} style={[s.card, wide && s.cardWide, hover && s.cardHover]} testID={`landing-event-${e.id}`}>
       <View style={s.date}>
-        <Text style={s.month}>{d.toLocaleString("en-US", { month: "short" }).toUpperCase()}</Text>
-        <Text style={s.day}>{d.getDate()}</Text>
-        <Text style={s.year}>{d.getFullYear()}</Text>
+        <Text style={s.month}>{d.toLocaleString("en-US", { month: "short", timeZone: e.timeZone }).toUpperCase()}</Text>
+        <Text style={s.day}>{d.toLocaleString("en-US", {day: "numeric", timeZone: e.timeZone})}</Text>
+        <Text style={s.year}>{d.toLocaleString("en-US", {year: "numeric", timeZone: e.timeZone})}</Text>
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.title} numberOfLines={2}>{e.title}</Text>
         {place ? <View style={s.row}><MapPin size={14} color={GOLD} /><Text style={s.meta} numberOfLines={1}>{place}</Text></View> : null}
-        {e.timeText ? <View style={s.row}><Clock size={14} color={GOLD} /><Text style={s.meta}>{e.timeText}</Text></View> : null}
+        {e.timeText ? <View style={s.row}><Clock size={14} color={GOLD} /><Text style={s.meta}>{e.timeText} {e.timeZone}</Text></View> : null}
         {e.description ? <Text style={s.desc} numberOfLines={2}>{e.description}</Text> : null}
         <View style={s.foot}>
           <View style={s.going} testID={`landing-event-going-${e.id}`}><Users size={14} color="#2A0710" /><Text style={s.goingTxt}>{e.goingCount} going</Text></View>

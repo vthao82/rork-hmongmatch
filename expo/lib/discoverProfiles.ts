@@ -1,10 +1,10 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
   collection,
   query,
   where,
   onSnapshot,
-  limit,
+  limit, documentId, startAfter, orderBy, type QueryDocumentSnapshot,
   getDocs,
   doc,
   getDoc,
@@ -24,7 +24,7 @@ import { tsToMillis, isActiveNow, activeLabel } from "@/lib/presence";
 import { useUid } from "@/lib/useUid";
 import { useIsAdmin } from "@/lib/events";
 
-const QUEUE_LIMIT = 500;
+const QUEUE_LIMIT = 100;
 
 function calcAge(birthday: string | null | undefined): number {
   if (!birthday) return 0;
@@ -162,31 +162,30 @@ export function useDiscoverProfiles() {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const request = useRef(0);
+  const page = useRef<{ cursor: QueryDocumentSnapshot; seen: Set<string>; city: string | null; state: string | null } | null>(null);
+  const [more, setMore] = useState(false);
+  const load = useCallback(async (append = false) => {
+    const previous = append ? page.current : null;
+    const token = ++request.current;
     setLoading(true);
     setError(null);
     try {
-      const me = auth.currentUser;
-      if (!me) {
-        setProfiles([]);
-        return;
-      }
-
-      // Load everyone, my swipes and my own profile at the same time (faster first screen)
-      const [usersSnap, swipesSnap, meSnap] = await Promise.all([
-        getDocs(query(collection(db, "users"), limit(QUEUE_LIMIT))),
-        getDocs(collection(db, "users", me.uid, "swipes")).catch((e) => { console.log("[discover] swipes query failed (continuing)", e); return null; }),
-        getDoc(doc(db, "users", me.uid)).catch((e) => { console.log("[discover] my profile fetch failed (continuing)", e); return null; }),
+      if (!authUid) return;
+      const [usersSnap, swipes, mine] = await Promise.all([
+        getDocs(query(collection(db, "users"), orderBy(documentId()),
+          ...(previous ? [startAfter(previous.cursor)] : []), limit(QUEUE_LIMIT))),
+        previous ? null : getDocs(collection(db, "users", authUid, "swipes")),
+        previous ? null : getDoc(doc(db, "users", authUid)),
       ]);
-      const swipeIds = new Set<string>();
-      swipesSnap?.forEach((d) => swipeIds.add(d.id));
-      const r = meSnap?.exists() ? meSnap.data() : null;
-      const myCity: string | null = (r?.hometownCity as string) ?? null;
-      const myState: string | null = (r?.hometownState as string) ?? null;
-
-      const seen = swipeIds;
-      seen.add(me.uid); // never show yourself
-
+      if (token !== request.current) return;
+      const seen = previous?.seen ?? new Set(swipes?.docs.map(d => d.id));
+      seen.add(authUid);
+      const city = previous?.city ?? mine?.data()?.hometownCity ?? null;
+      const state = previous?.state ?? mine?.data()?.hometownState ?? null;
+      const cursor = usersSnap.docs[usersSnap.size - 1];
+      page.current = cursor ? { cursor, seen, city, state } : null;
+      setMore(usersSnap.size === QUEUE_LIMIT);
       const list: Profile[] = [];
       usersSnap.forEach((d) => {
         if (seen.has(d.id)) return;
@@ -202,19 +201,23 @@ export function useDiscoverProfiles() {
         list.push(rowToProfile(d.id, row));
       });
 
-      const sorted = sortByLocation(list, myCity, myState);
-      setProfiles(sorted);
+      setProfiles(old => sortByLocation(previous ? [...old, ...list] : list, city, state));
     } catch (e: any) {
+      if (token !== request.current) return;
       console.log("[discover] load error", e);
       setError(e?.message ?? "Failed to load profiles");
-      setProfiles([]);
+      setMore(false);
     } finally {
-      setLoading(false);
+      if (token === request.current) setLoading(false);
     }
   }, [authUid]);
 
   useEffect(() => {
-    if (authUid) load();
+    page.current = null;
+    setProfiles([]);
+    setMore(false);
+    if (authUid) void load();
+    return () => { request.current++; };
   }, [load, authUid]);
 
   const prefs = useSeePrefs();
@@ -225,14 +228,14 @@ export function useDiscoverProfiles() {
     const boosted = list.filter((p) => (p.boostedUntil ?? 0) > now);
     return boosted.length ? [...boosted, ...list.filter((p) => !((p.boostedUntil ?? 0) > now))] : list;
   }, [profiles, hidden, prefs]);
-  return { profiles: visible, loading, error, reload: load };
+  const loadMore = useCallback(() => { if (more && !loading && page.current) void load(true); }, [more, loading, load]);
+  return { profiles: visible, loading, error, more, loadMore, reload: () => load() };
 }
 
-/**
- * Hook: fetches ALL profiles from Firestore (including the current user).
- * Used by Likes/Chat tabs to look up names + photos by user id.
- */
-export function useAllProfiles() {
+/** Resolve known members in batches. Only directory views need the full collection. */
+export function useAllProfiles(ids?: string[]) {
+  const key = ids ? JSON.stringify([...new Set(ids.filter(id => id && !id.includes("/")))].sort()) : null;
+  const generation = useRef(0);
   const { hidden } = useBlocks();
   const authUid = useUid();
   const iAmAdmin = useIsAdmin();
@@ -240,20 +243,35 @@ export function useAllProfiles() {
   const [loading, setLoading] = useState<boolean>(true);
 
   const load = useCallback(async () => {
+    const token = ++generation.current;
     setLoading(true);
     try {
-      const snap = await getDocs(collection(db, "users"));
-      setRows(snap.docs.map((d) => ({ p: rowToProfile(d.id, d.data()), staff: d.data().isAdmin === true || d.data().hiddenFromMembers === true })));
+      const wanted: string[] | null = key ? JSON.parse(key) : null;
+      const docs: QueryDocumentSnapshot[] = [];
+      if (wanted) {
+        for (let i = 0; i < wanted.length; i += 30) {
+          const result = await getDocs(query(collection(db, "users"), where(documentId(), "in", wanted.slice(i, i + 30))));
+          if (generation.current !== token) return;
+          docs.push(...result.docs);
+        }
+      } else {
+        docs.push(...(await getDocs(collection(db, "users"))).docs);
+      }
+      if (generation.current !== token) return;
+      setRows(docs.map((d) => ({ p: rowToProfile(d.id, d.data()), staff: d.data().isAdmin === true || d.data().hiddenFromMembers === true })));
     } catch (e) {
+      if (token !== generation.current) return;
       console.log("[useAllProfiles] error", e);
       setRows([]);
     } finally {
-      setLoading(false);
+      if (generation.current === token) setLoading(false);
     }
-  }, [authUid]);
+  }, [authUid, key]);
 
   useEffect(() => {
-    if (authUid) load();
+    setRows([]);
+    if (authUid) void load();
+    return () => { generation.current++; };
   }, [load, authUid]);
 
   // Admin and review accounts are staff-only: hidden from members everywhere (admins see all)

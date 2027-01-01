@@ -459,9 +459,8 @@ export default function SettingsScreen() {
             onPress={() => {
               Alert.alert(
                 "Delete account?",
-                hasStoreSub
-                  ? `This will permanently delete your profile, photos, matches, and messages. This cannot be undone.\n\nDeleting your account does not cancel Unlimited. Cancel it first in ${storeName} so you are not charged again.`
-                  : "This will permanently delete your profile, photos, matches, and messages. This cannot be undone.",
+                "Your profile and photos will be permanently deleted. People you messaged may still see your messages under “Deleted member.” This cannot be undone." +
+                  (hasStoreSub ? `\n\nDeleting your account does not cancel Unlimited. Cancel it first in ${storeName} so you are not charged again.` : ""),
                 [
                   { text: "Cancel", style: "cancel" },
                   {
@@ -472,7 +471,7 @@ export default function SettingsScreen() {
                       const res = await deleteMyAccount();
                       if (res.ok) {
                         await resetOnboarding(deletedUid);
-                        Alert.alert("Account deleted", "Your account and data have been permanently removed.", [
+                        Alert.alert("Account deleted", "Your account has been deleted. Messages may remain visible to recipients.", [
                           { text: "OK", onPress: () => router.replace("/(auth)/login" as never) },
                         ]);
                         return;

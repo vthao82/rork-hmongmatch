@@ -30,11 +30,11 @@ export default function EventDetailScreen() {
   const approved = useApprovedEvents();
   const pending = usePendingEvents(isAdmin);
   const mine = useMyEvents();
-  const { byId } = useAllProfiles();
   const { hidden } = useBlocks();
   const me = auth.currentUser?.uid ?? "";
   const e = [...approved, ...pending, ...mine].find((x) => x.id === id);
 
+  const { byId } = useAllProfiles(e?.going.filter(u => !e.goingHidden.includes(u)) ?? []);
   if (!e) return (<><Stack.Screen options={{ title: "Event" }} /><View style={s.cen}><Text style={s.muted}>Loading event…</Text></View></>);
 
   const going = e.going.includes(me);
@@ -67,7 +67,7 @@ export default function EventDetailScreen() {
       <ScrollView ref={scrollRef} style={s.ct} contentContainerStyle={[s.scroll, kb > 0 && { paddingBottom: 60 + kb }]} keyboardShouldPersistTaps="handled" testID="event-detail">
         {e.status !== "approved" ? <Text style={s.status} testID="event-status">{e.status === "pending" ? "Waiting for approval" : "Not approved"}</Text> : null}
         <Text style={s.title}>{e.title}</Text>
-        <View style={s.meta}><CalendarDays size={16} color={Colors.primary} /><Text style={s.metaText}>{new Date(e.startsAt).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}{e.timeText ? ` · ${e.timeText}` : ""}</Text></View>
+        <View style={s.meta}><CalendarDays size={16} color={Colors.primary} /><Text style={s.metaText}>{new Date(e.startsAt).toLocaleDateString("en-US", { timeZone: e.timeZone, weekday: "long", month: "long", day: "numeric", year: "numeric" })}{e.timeText ? ` · ${e.timeText} ${e.timeZone ?? ""}` : ""}</Text></View>
         <View style={s.meta}><MapPin size={16} color={Colors.primary} /><Text style={s.metaText}>{[e.venue, e.city, e.state].filter(Boolean).join(", ")}</Text></View>
         {e.description ? <Text style={s.desc}>{e.description}</Text> : null}
 

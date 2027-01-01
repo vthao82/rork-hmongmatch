@@ -8,7 +8,7 @@ import { useMyMatches, useAllProfiles, rematchUser } from "@/lib/discoverProfile
 export default function UnmatchedScreen() {
   const router = useRouter();
   const { unmatchedByMe } = useMyMatches();
-  const { byId } = useAllProfiles();
+  const { byId } = useAllProfiles(unmatchedByMe.map(m => m.otherId));
 
   const onRematch = (otherId: string, name: string, theyUnmatched: boolean) => {
     Alert.alert(`Match with ${name} again?`, "Your chat and messages will come back.", [

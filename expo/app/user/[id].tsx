@@ -27,7 +27,7 @@ import { shareWithFamily } from "@/lib/shareProfile";
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { byId, loading } = useAllProfiles();
+  const { byId, loading } = useAllProfiles([id]);
   // NOTE: every hook must stay above the early returns below
   const { data } = useOnboarding();
   const myUid = auth.currentUser?.uid;

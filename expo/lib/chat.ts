@@ -5,6 +5,7 @@ import {
   query,
   orderBy,
   limit as fbLimit,
+  limitToLast, where,
   onSnapshot,
   addDoc,
   setDoc,
@@ -82,6 +83,9 @@ export function useChatMessages(otherUid: string | undefined | null) {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState<boolean>(!!matchId);
+  const [windowSize, setWindowSize] = useState(100);
+  const [hasOlder, setHasOlder] = useState(false);
+  useEffect(() => { setWindowSize(100); setMessages([]); setHasOlder(false); }, [matchId]);
   const hiddenAt = useHiddenChats()[otherUid ?? ""] ?? 0;
 
   useEffect(() => {
@@ -94,14 +98,15 @@ export function useChatMessages(otherUid: string | undefined | null) {
     const q = query(
       collection(db, "matches", matchId, "messages"),
       orderBy("createdAt", "asc"),
-      fbLimit(200)
+      limitToLast(windowSize + 1)
     );
     const unsub = onSnapshot(
       q,
       (snap) => {
         const list: ChatMessage[] = [];
         snap.forEach((d) => list.push(rowToMessage(d.id, d.data(), me.uid)));
-        setMessages(list);
+        setHasOlder(list.length > windowSize);
+        setMessages(list.slice(-windowSize));
         setLoading(false);
       },
       (err) => {
@@ -111,10 +116,11 @@ export function useChatMessages(otherUid: string | undefined | null) {
       }
     );
     return () => unsub();
-  }, [matchId, me?.uid]);
+  }, [matchId, me?.uid, windowSize]);
 
   const visible = useMemo(() => (hiddenAt ? messages.filter((m) => m.createdAt === null || m.createdAt > hiddenAt) : messages), [messages, hiddenAt]);
-  return { messages: visible, matchId, loading };
+  return { messages: visible, matchId, loading, hasOlder: hasOlder && visible.length === messages.length,
+    loadOlder: () => { if (!loading && hasOlder) setWindowSize(n => n + 100); } };
 }
 
 /** Send a message to the chat with `otherUid`. */
@@ -246,26 +252,21 @@ export function useChatThreads(): { threads: ChatThread[]; loading: boolean } {
       const q = query(
         collection(db, "matches", matchId, "messages"),
         orderBy("createdAt", "desc"),
-        fbLimit(20)
+        fbLimit(1)
       );
       const unsub = onSnapshot(
         q,
         (snap) => {
           let lastMessage: string | null = null;
           let lastMessageAt: number | null = null;
-          let unread = 0;
-          let idx = 0;
-          snap.forEach((d) => {
-            const row = d.data();
-            const msg = rowToMessage(d.id, row, me.uid);
-            if (idx === 0) {
-              lastMessage = msg.image ? (msg.senderId === me.uid ? "You sent a photo" : "Sent a photo") : msg.text;
-              // Just-sent messages have no server time yet: treat as now so they jump to the top
-              lastMessageAt = msg.createdAt ?? Date.now();
-            }
-            if (!msg.read && msg.senderId !== me.uid) unread++;
-            idx++;
-          });
+          // The preview and unread count update independently.
+          const latest = snap.docs[0];
+          if (latest) {
+            const msg = rowToMessage(latest.id, latest.data(), me.uid);
+            lastMessage = msg.image ? (msg.senderId === me.uid ? "You sent a photo" : "Sent a photo") : msg.text;
+            // Just-sent messages have no server time yet: treat as now so they jump to the top
+            lastMessageAt = msg.createdAt ?? Date.now();
+          }
           setByOther((prev) => ({
             ...prev,
             [other]: {
@@ -273,18 +274,27 @@ export function useChatThreads(): { threads: ChatThread[]; loading: boolean } {
               matchId,
               lastMessage,
               lastMessageAt,
-              unreadCount: unread,
+              unreadCount: prev[other]?.unreadCount ?? 0,
             },
           }));
         },
         (err) => console.log("[useChatThreads] err", err)
       );
-      unsubs.push(unsub);
+      // A new message starts with only its sender in readBy. Reading adds the recipient.
+      const unreadQuery = query(collection(db, "matches", matchId, "messages"), where("readBy", "==", [other]));
+      unsubs.push(unsub, onSnapshot(unreadQuery, snap => {
+        const cutoff = hidden[other] ?? 0;
+        const unreadCount = snap.docs.filter(d => {
+          const m = rowToMessage(d.id, d.data(), me.uid);
+          return m.senderId === other && (!cutoff || m.createdAt === null || m.createdAt > cutoff);
+        }).length;
+        setByOther(prev => prev[other] ? { ...prev, [other]: { ...prev[other], unreadCount } } : prev);
+      }, err => console.log("[unread]", err)));
     });
     return () => {
       unsubs.forEach((u) => u());
     };
-  }, [matchIds.join("|"), me?.uid]);
+  }, [matchIds.join("|"), me?.uid, hidden]);
 
   const threads = useMemo(() => {
     const matchedAt: Record<string, number> = {};

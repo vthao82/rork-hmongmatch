@@ -19,7 +19,7 @@ export default function SubscriptionScreen() {
   const ins = useSafeAreaInsets();
   const router = useRouter();
   const t = useT();
-  const { isPaid, hasStoreSub, subEndsAt, priceLabel, purchaseUnlimited, restorePurchases, manageSubscription, storeName } = useTier();
+  const { isPaid, hasStoreSub, subEndsAt, priceReady, priceLabel, purchaseUnlimited, restorePurchases, manageSubscription, storeName } = useTier();
   const [busy, setBusy] = useState<"buy" | "restore" | null>(null);
 
   const PERKS: Perk[] = UNLIMITED_FEATURES.map((label) => ({ label }));
@@ -35,6 +35,8 @@ export default function SubscriptionScreen() {
           "Unlimited unlocked! Enjoy 💛",
           [{ text: "OK", onPress: () => router.back() }]
         );
+      } else if (res.cancelled && res.error) {
+        Alert.alert("Monthly price updated", res.error);
       } else if (!res.cancelled) {
         Alert.alert("Purchase failed", res.error ?? "Please try again.");
       }
@@ -167,7 +169,7 @@ export default function SubscriptionScreen() {
           )}
         </View>
 
-        {!WEB && <Text style={s.legal}>
+        {!WEB && priceReady && <Text style={s.legal}>
           Hmong Date Unlimited auto-renews monthly at {priceLabel} until cancelled. Payment
           is charged to your {STORE} {WEB ? "" : "account "}at
           confirmation of purchase. Your subscription renews within 24 hours before the end of the
@@ -209,7 +211,7 @@ export default function SubscriptionScreen() {
               {busy === "buy" ? (
                 <ActivityIndicator color="#FFF" />
               ) : (
-                <Text style={s.ctaText}>GO UNLIMITED · {priceLabel.replace(" / ", "/")}</Text>
+                <Text style={s.ctaText}>{!priceReady ? priceLabel : "GO UNLIMITED · " + priceLabel.replace(" / ", "/")}</Text>
               )}
             </LinearGradient>
           </TouchableOpacity>
