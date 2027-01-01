@@ -16,7 +16,7 @@ import {
   purchasePackage as rcPurchasePackage,
   restorePurchases as rcRestorePurchases,
 } from "@/lib/revenuecat";
-import { doc, onSnapshot, setDoc } from "firebase/firestore";
+import { doc, onSnapshot, runTransaction } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/providers/AuthProvider";
 
@@ -112,7 +112,7 @@ export const [TierProvider, useTier] = createContextHook(() => {
   useEffect(() => {
     let cancelled = false;
     setHydrated(false);
-    setTier("free"); setSub(null); setUsage(emptyUsage());
+    setTier("free"); setSub(null); setStorePrice(null); setUsage(emptyUsage());
     (async () => {
       try {
         const [t, u] = await Promise.all([
@@ -126,7 +126,9 @@ export const [TierProvider, useTier] = createContextHook(() => {
           try { await AsyncStorage.setItem(KEY + sfx, normalized); } catch (_e) {}
         }
         if (u && u !== "null") {
-          try { const parsed = JSON.parse(u) as Usage; if (parsed?.date === today()) setUsage({ ...emptyUsage(), ...parsed }); else setUsage(emptyUsage()); } catch (_e) { setUsage(emptyUsage()); }
+          try { const parsed = JSON.parse(u) as Usage; setUsage(parsed?.date === today() ? { ...emptyUsage(), ...parsed } : {
+            ...emptyUsage(), boostHistory: parsed?.boostHistory ?? [], boostActiveUntil: parsed?.boostActiveUntil,
+          }); } catch (_e) { setUsage(emptyUsage()); }
         }
       } catch (e) { console.log("tier hydrate", e); }
       finally { if (!cancelled) setHydrated(true); }
@@ -160,7 +162,7 @@ export const [TierProvider, useTier] = createContextHook(() => {
       if (info) apply(info);
       const offering = await fetchCurrentOffering();
       const pkg = offering ? pickUnlimitedPackage(offering) : null;
-      if (!disposed && pkg) setStorePrice(pkg.product.priceString);
+      if (!disposed) setStorePrice(pkg?.product.priceString ?? null);
     })();
     function apply(info: Parameters<typeof hasUnlimitedEntitlement>[0]) {
       if (disposed || !uid || !info) return;
@@ -186,12 +188,17 @@ export const [TierProvider, useTier] = createContextHook(() => {
       return { ok: false, error: "Store is unavailable right now. Please try again later." };
     }
 
-    // 2. Prefer the monthly package; fall back to the first available.
+    // Compare checkout against the last price displayed to this member.
     const pkg = pickUnlimitedPackage(offering);
     if (!pkg) {
-      return { ok: false, error: "No subscription plans are available yet." };
+      setStorePrice(null);
+      return { ok: false, error: "The monthly plan is currently unavailable. Please try again later." };
     }
 
+    if (pkg.product.priceString !== storePrice) {
+      setStorePrice(pkg.product.priceString);
+      return { ok: false, error: "Review the updated monthly price, then tap Go Unlimited to confirm.", cancelled: true };
+    }
     // 3. Open the native purchase sheet
     const res = await rcPurchasePackage(pkg);
     if (res.cancelled) return { ok: false, cancelled: true };
@@ -205,7 +212,7 @@ export const [TierProvider, useTier] = createContextHook(() => {
     const info = await fetchCustomerInfo();
     if (info) setSub(storeSubFrom(info));
     return { ok: true };
-  }, [setTierAndPersist]);
+  }, [setTierAndPersist, storePrice]);
 
   // Cancelling happens in Google Play; the status above refreshes when the member comes back
   const manageSubscription = useCallback(async (): Promise<boolean> => {
@@ -255,7 +262,7 @@ export const [TierProvider, useTier] = createContextHook(() => {
   // Where the member manages billing: the store they actually bought from
   const store = sub?.store ?? (Platform.OS === "web" ? null : Platform.OS === "ios" ? "APP_STORE" : "PLAY_STORE");
   const storeName = store === "PLAY_STORE" ? "Google Play" : store === "APP_STORE" ? "the App Store" : "your billing page";
-  const priceLabel = storePrice ? `${storePrice} / mo` : UNLIMITED_PRICE;
+  const priceLabel = storePrice ? `${storePrice} / mo` : Platform.OS === "web" ? UNLIMITED_PRICE : "Check monthly price";
 
   const checkAndPrompt = useCallback((next: Usage) => {
     if (isPaid) return;
@@ -340,45 +347,64 @@ export const [TierProvider, useTier] = createContextHook(() => {
     return true;
   }, [isPaid, usage, persistUsage, checkAndPrompt]);
 
-  const startBoost = useCallback((): boolean => {
-    const now = Date.now();
-    const monthMs = 30 * 24 * 60 * 60 * 1000;
-    // Prune boosts older than 30 days
-    const recent = (usage.boostHistory ?? []).filter((ts) => now - ts < monthMs);
-    const cap = isPaid ? UNLIMITED_LIMITS.boostsPerMonth : FREE_LIMITS.boostsPerMonth;
-    if (recent.length >= cap) return false;
-    const minutes = isPaid ? UNLIMITED_LIMITS.boostMin : FREE_LIMITS.boostMin;
-    const next: Usage = {
-      ...usage,
-      boostUsedAt: now,
-      boostActiveUntil: now + minutes * 60 * 1000,
-      boostHistory: [...recent, now],
+  // Daily limits reset independently of the rolling, account-wide boost allowance.
+  useEffect(() => {
+    if (!hydrated || !uid) return;
+    const refresh = () => {
+      setUsage(old => old.date === today() ? old : { ...emptyUsage(), boostHistory: old.boostHistory, boostActiveUntil: old.boostActiveUntil });
+      setTick(n => n + 1);
     };
-    setUsage(next);
-    persistUsage(next);
-    // Publish so other members' Discover shows this profile first until it expires
-    if (uid) setDoc(doc(db, "users", uid), { boostedUntil: next.boostActiveUntil }, { merge: true }).catch((e) => console.log("[boost] publish", e));
-    return true;
-  }, [isPaid, usage, persistUsage, uid]);
+    const timer = setInterval(refresh, 60000);
+    const sub = AppState.addEventListener("change", state => { if (state === "active") refresh(); });
+    return () => { clearInterval(timer); sub.remove(); };
+  }, [hydrated, uid]);
 
-  const stopBoost = useCallback(() => {
-    const next: Usage = { ...usage, boostActiveUntil: undefined };
-    setUsage(next);
-    persistUsage(next);
-    if (uid) setDoc(doc(db, "users", uid), { boostedUntil: 0 }, { merge: true }).catch(() => {});
-  }, [usage, persistUsage, uid]);
+  const [boost, setBoost] = useState<{ owner: string; history: number[]; until: number } | null>(null);
+  useEffect(() => {
+    setBoost(null);
+    if (!uid || !hydrated) return;
+    return onSnapshot(doc(db, "users", uid, "private", "boosts"), snap => {
+      if (snap.exists()) setBoost({owner: uid, history: snap.get("history") ?? [], until: snap.get("until") ?? 0});
+    }, err => console.log("[boost] sync", err));
+  }, [uid, hydrated]);
+
+  const synced = boost?.owner === uid ? boost : null;
+  const boostHistory = synced?.history ?? usage.boostHistory ?? [];
+  const boostActiveUntil = synced?.until ?? usage.boostActiveUntil ?? 0;
+  const changeBoost = useCallback(async (start: boolean) => {
+    if (!uid || !hydrated) throw new Error("Account not ready");
+    const ref = doc(db, "users", uid, "private", "boosts");
+    const profile = doc(db, "users", uid);
+    return runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      const now = Date.now();
+      const history: number[] = snap.exists() ? snap.get("history") ?? [] : usage.boostHistory ?? [];
+      const recent = history.filter(ts => now - ts < 30 * 86400000);
+      const limits = isPaid ? UNLIMITED_LIMITS : FREE_LIMITS;
+      if (start) {
+        if ((snap.get("until") ?? usage.boostActiveUntil ?? 0) > now || recent.length >= limits.boostsPerMonth) return false;
+        recent.push(now);
+      }
+      const until = start ? now + limits.boostMin * 60000 : 0;
+      tx.set(ref, {history: recent, until});
+      tx.update(profile, {boostedUntil: until});
+      return true;
+    });
+  }, [uid, hydrated, usage.boostHistory, usage.boostActiveUntil, isPaid]);
+  const startBoost = useCallback(() => changeBoost(true), [changeBoost]);
+  const stopBoost = useCallback(() => changeBoost(false), [changeBoost]);
 
   // Turn the boost off automatically the moment it expires
   const [, setBoostTick] = useState<number>(0);
   useEffect(() => {
-    const left = (usage.boostActiveUntil ?? 0) - Date.now();
+    const left = boostActiveUntil - Date.now();
     if (left <= 0) return;
     const t = setTimeout(() => setBoostTick((n) => n + 1), left + 500);
     return () => clearTimeout(t);
-  }, [usage.boostActiveUntil]);
+  }, [boostActiveUntil]);
 
-  const boostActive = !!(usage.boostActiveUntil && usage.boostActiveUntil > Date.now());
-  const boostsLeft = Math.max(0, (isPaid ? UNLIMITED_LIMITS.boostsPerMonth : FREE_LIMITS.boostsPerMonth) - (usage.boostHistory ?? []).filter((ts) => Date.now() - ts < 30 * 24 * 60 * 60 * 1000).length);
+  const boostActive = boostActiveUntil > Date.now();
+  const boostsLeft = Math.max(0, (isPaid ? UNLIMITED_LIMITS.boostsPerMonth : FREE_LIMITS.boostsPerMonth) - boostHistory.filter((ts) => Date.now() - ts < 30 * 24 * 60 * 60 * 1000).length);
 
   const remaining = {
     likes: isPaid ? Infinity : Math.max(0, FREE_LIMITS.likes - usage.likes),
@@ -396,11 +422,12 @@ export const [TierProvider, useTier] = createContextHook(() => {
     hasStoreSub,
     freeUntil,
     priceLabel,
+    priceReady: !!storePrice,
     manageSubscription,
     storeName,
     purchaseUnlimited,
     restorePurchases,
-    usage,
+    usage: { ...usage, boostHistory, boostActiveUntil },
     remaining,
     consumeLike,
     consumeDislike,

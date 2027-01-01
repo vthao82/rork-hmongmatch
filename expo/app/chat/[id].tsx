@@ -36,14 +36,14 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
   const ins = useSafeAreaInsets();
   const t = useT();
   const { consumeMessage } = useTier();
-  const { byId: liveById } = useAllProfiles();
+  const { byId: liveById } = useAllProfiles(id ? [id] : []);
   const me = auth.currentUser;
   // Prefer live Firestore profile; fall back to mocks during loading or for legacy IDs
   const { deletedIds } = useMyMatches();
   // Member deleted their account: keep the chat readable, but no replies
   const gone = !!id && deletedIds.has(id) && !liveById[id];
   const pr = (id ? liveById[id] : null) ?? mockProfiles.find(x => x.id === id) ?? (gone ? { ...mockProfiles[0], id, name: "Deleted member", age: 0, photos: [""], verified: false, isOnline: false } : undefined);
-  const { messages, matchId } = useChatMessages(id);
+  const { messages, matchId, hasOlder, loadOlder, loading: chatLoading } = useChatMessages(id);
   const activeText = useActiveLabel(id);
   const otherTyping = useOtherTyping(matchId, id);
   const pingTyping = useTypingPinger(matchId, me?.uid);
@@ -88,8 +88,10 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
   }, [messages.length, matchId, me?.uid, receiptsOn]);
 
   useEffect(() => {
-    if (messages.length > 0) setTimeout(() => lr.current?.scrollToEnd({ animated: true }), 100);
-  }, [messages.length]);
+    if (!messages.length) return;
+    const timer = setTimeout(() => lr.current?.scrollToEnd({ animated: true }), 100);
+    return () => clearTimeout(timer);
+  }, [messages[messages.length - 1]?.id]);
 
   const myUid = me?.uid ?? "";
   const myUidRef = useRef<string>(myUid);
@@ -332,7 +334,8 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="interactive"
-            onContentSizeChange={() => lr.current?.scrollToEnd({ animated: false })}
+            maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
+            ListHeaderComponent={hasOlder ? <TouchableOpacity disabled={chatLoading} onPress={loadOlder}><Text style={{color: Colors.accent, padding: 16, textAlign: "center"}}>{chatLoading ? "Loading…" : "Load earlier messages"}</Text></TouchableOpacity> : null}
           />
         )}
         {gone ? (

@@ -28,12 +28,12 @@ export default function LikesScreen() {
   const t = useT();
   const { used, premium, likedIds } = useLikes();
   const { isPaid } = useTier();
-  const { byId: liveById } = useAllProfiles();
   const { likerIds, comments } = useLikedMe();
   const prefs = useSeePrefs();
   const myUid = auth.currentUser?.uid ?? "";
-  const mySeeking = liveById[myUid]?.seeking;
   const [tab, setTab] = useState<"likes" | "liked" | "top">("liked");
+  const { byId: liveById } = useAllProfiles(tab === "top" ? undefined : [myUid, ...likedIds, ...likerIds]);
+  const mySeeking = liveById[myUid]?.seeking;
   const [blocked, setBlocked] = useState<string[]>([]);
   const [upgradeOpen, setUpgradeOpen] = useState<boolean>(false);
   // "You Liked" — pull from Firestore live profiles by id (fall back to mocks during loading)

@@ -3,22 +3,21 @@ import { useKeyboardHeight } from "@/lib/keyboard";
 import { Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert, ActivityIndicator, View } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import Colors from "@/constants/colors";
-import { suggestEvent, parseEventDate } from "@/lib/events";
+import { suggestEvent, eventSchedule } from "@/lib/events";
 
 export default function NewEventScreen() {
   const kb = useKeyboardHeight();
   const router = useRouter();
-  const [f, setF] = useState({ title: "", venue: "", city: "", state: "", dateText: "", timeText: "", description: "" });
+  const [f, setF] = useState({ title: "", venue: "", city: "", state: "", dateText: "", timeText: "", timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", description: "" });
   const [busy, setBusy] = useState<boolean>(false);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
   const submit = async () => {
-    const startsAt = parseEventDate(f.dateText);
     if (!f.title.trim() || !f.city.trim() || !f.state.trim()) { Alert.alert("Missing info", "Please add a name, city and state."); return; }
-    if (!startsAt) { Alert.alert("Check the date", "Use the format MM/DD/YYYY, e.g. 11/28/2026."); return; }
     setBusy(true);
     try {
-      await suggestEvent({ ...f, title: f.title.trim(), startsAt });
+      const schedule = eventSchedule(f.dateText, f.timeText, f.timeZone.trim());
+      await suggestEvent({ ...f, title: f.title.trim(), ...schedule });
       Alert.alert("Thanks!", "Your event was sent for review. It will appear once it's approved.");
       router.back();
     } catch (e) {
@@ -45,6 +44,7 @@ export default function NewEventScreen() {
         {field("state", "State", "e.g. CA", { maxLength: 30 })}
         {field("dateText", "Date", "MM/DD/YYYY", { keyboardType: "numbers-and-punctuation", maxLength: 10 })}
         {field("timeText", "Time (optional)", "e.g. 10:00 AM – 6:00 PM", { maxLength: 40 })}
+        {field("timeZone", "Venue time zone (check if traveling)", "America/Chicago", { autoCorrect: false, autoCapitalize: "none" })}
         {field("description", "Details (optional)", "Tickets, parking, what to expect…", { multiline: true, maxLength: 500, style: [s.input, { minHeight: 90, textAlignVertical: "top" }] })}
         <TouchableOpacity style={s.btn} onPress={submit} disabled={busy} testID="event-submit">
           {busy ? <ActivityIndicator color="#FFF" /> : <Text style={s.btnText}>Send for review</Text>}

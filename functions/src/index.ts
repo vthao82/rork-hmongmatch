@@ -218,20 +218,26 @@ export const onEventComment = onDocumentCreated("events/{eventId}/comments/{comm
   });
 });
 
-/** 6 PM US Central: remind everyone going to an event that starts tomorrow. */
-export const eventReminders = onSchedule({ schedule: "0 18 * * *", timeZone: "America/Chicago" }, async () => {
+/** New events store 6 PM on the preceding venue date. Legacy dates use Chicago. */
+export const eventReminders = onSchedule({ schedule: "0 * * * *", timeZone: "UTC" }, async () => {
   const now = Date.now();
-  const snap = await db.collection("events").where("status", "==", "approved").get();
-  const due = snap.docs.filter((d) => {
-    const at = d.get("startsAt") as number;
-    return typeof at === "number" && at > now && at <= now + 24 * 3600 * 1000 && d.get("reminderSent") !== true;
+  const snap = await db.collection("events").where("startsAt", ">", now)
+    .where("startsAt", "<=", now + 32 * 3600000).get();
+  const chicagoHour = Number(new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23",
+  }).format(now));
+  const due = snap.docs.filter(d => {
+    if (d.get("status") !== "approved" || d.get("reminderSent") === true) return false;
+    const reminder = d.get("reminderAt");
+    return typeof reminder === "number" ? reminder <= now
+      : chicagoHour === 18 && d.get("startsAt") <= now + 86400000;
   });
   for (const d of due) {
     const e = d.data();
     const place = [e.venue, e.city].filter(Boolean).join(", ");
     await Promise.all(listOf(e.going).map((uid) => sendTo(uid, "events", {
-      title: `Tomorrow: ${e.title ?? "your event"}`,
-      body: `${centralDay(e.startsAt)}${e.timeText ? ` · ${e.timeText}` : ""}${place ? ` · ${place}` : ""}. See you there!`,
+      title: `Event reminder: ${e.title ?? "your event"}`,
+      body: `${e.dateText || centralDay(e.startsAt)}${e.timeText ? ` · ${e.timeText} ${e.timeZone ?? ""}` : ""}${place ? ` · ${place}` : ""}. See you there!`,
       data: { type: "event", eventId: d.id },
     })));
     await d.ref.update({ reminderSent: true });
@@ -247,6 +253,7 @@ export const onEventMirror = onDocumentWritten("events/{eventId}", async (event)
   if (!e || e.status !== "approved") { await ref.delete().catch(() => {}); return; }
   await ref.set({
     title: e.title ?? "", description: e.description ?? "", venue: e.venue ?? "", city: e.city ?? "", state: e.state ?? "",
+    ...(e.timeZone ? { timeZone: e.timeZone } : {}),
     dateText: e.dateText ?? "", timeText: e.timeText ?? "", startsAt: e.startsAt ?? 0, goingCount: listOf(e.going).length,
   });
 });
@@ -303,19 +310,30 @@ export const onCompEmailWrite = onDocumentWritten("compEmails/{email}", async (e
 });
 
 
-/**
- * Removes everything a member left behind: photos, profile (with subcollections),
- * likes/swipes on other members, and event RSVPs. Chats stay for the other person,
- * marked with deletedUsers so the app shows "Deleted member". Safe to run twice.
- */
+async function retryCleanup(action: () => Promise<unknown>): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await action();
+      return;
+    } catch (error) {
+      if (attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 500 * 2 ** attempt));
+    }
+  }
+}
+
+/** Preserve conversations for remaining members and remove profile data and RSVPs. */
 async function purgeUser(uid: string): Promise<void> {
   const userRef = db.doc(`users/${uid}`);
   // Likes/swipes this member left on others, and others' swipes on this member
   const [mySwipes, likedMe] = await Promise.all([userRef.collection("swipes").get(), userRef.collection("likesReceived").get()]);
-  const cleanup: Promise<unknown>[] = [];
-  mySwipes.forEach((d) => cleanup.push(db.doc(`users/${d.id}/likesReceived/${uid}`).delete()));
-  likedMe.forEach((d) => cleanup.push(db.doc(`users/${d.id}/swipes/${uid}`).delete()));
-  await Promise.allSettled(cleanup);
+  const cleanup: (() => Promise<unknown>)[] = [];
+  mySwipes.forEach((d) => cleanup.push(() => db.doc(`users/${d.id}/likesReceived/${uid}`).delete()));
+  likedMe.forEach((d) => cleanup.push(() => db.doc(`users/${d.id}/swipes/${uid}`).delete()));
+  // Keep the source records until every dependent deletion has succeeded.
+  for (let offset = 0; offset < cleanup.length; offset += 30) {
+    await Promise.all(cleanup.slice(offset, offset + 30).map(retryCleanup));
+  }
 
   // Chats: keep for the other member; remove when nobody is left
   const matches = await db.collection("matches").where("userIds", "array-contains", uid).get();
@@ -326,11 +344,16 @@ async function purgeUser(uid: string): Promise<void> {
     else await m.ref.set({ deletedUsers: FieldValue.arrayUnion(uid) }, { merge: true });
   }
 
-  const going = await db.collection("events").where("going", "array-contains", uid).get();
-  await Promise.allSettled(going.docs.map((e) => e.ref.update({ going: FieldValue.arrayRemove(uid) })));
+  const responses = await Promise.all(["going", "notGoing", "goingHidden"].map(field =>
+    db.collection("events").where(field, "array-contains", uid).get()));
+  const events = new Map(responses.flatMap(result => result.docs.map(e => [e.id, e.ref] as const)));
+  await Promise.all([...events.values()].map(ref => retryCleanup(() => ref.update({
+    going: FieldValue.arrayRemove(uid), goingHidden: FieldValue.arrayRemove(uid),
+    notGoing: FieldValue.arrayRemove(uid),
+  }))));
 
-  await getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` }).catch((e) => logger.warn("[purge] storage", uid, e));
-  await db.recursiveDelete(userRef);
+  await retryCleanup(() => getStorage().bucket().deleteFiles({ prefix: `users/${uid}/` }));
+  await retryCleanup(() => db.recursiveDelete(userRef));
   logger.info("[purge] removed", uid);
 }
 
@@ -341,7 +364,7 @@ async function deleteAuthUser(uid: string): Promise<void> {
 }
 
 /** Deleting someone in Firebase Console → Authentication also wipes their profile. */
-export const onAuthUserDeleted = functionsV1.auth.user().onDelete(async (user) => {
+export const onAuthUserDeleted = functionsV1.runWith({ failurePolicy: true }).auth.user().onDelete(async (user) => {
   await purgeUser(user.uid);
 });
 

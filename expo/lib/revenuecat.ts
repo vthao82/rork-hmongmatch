@@ -113,9 +113,14 @@ export async function fetchCurrentOffering(): Promise<PurchasesOffering | null> 
 export const PLAY_PRODUCT_ID = "unlimited_monthly";
 export const ANDROID_PACKAGE = "com.hmongdate.app";
 
-/** Monthly package from the Current offering (falls back to the first one). */
+/** Monthly package from the Current offering (never substitute another billing period). */
 export function pickUnlimitedPackage(offering: PurchasesOffering): PurchasesPackage | null {
-  return offering.monthly ?? offering.availablePackages[0] ?? null;
+  const pkg = offering.monthly;
+  if (!pkg?.product.priceString?.trim()) return null;
+  if (Platform.OS === "android" && pkg.product.identifier.split(":")[0] !== PLAY_PRODUCT_ID) return null;
+  const period = pkg.product.subscriptionPeriod;
+  if (period && period !== "P1M") return null;
+  return pkg;
 }
 
 export type StoreSub = { active: boolean; willRenew: boolean; expiresAt: number | null; managementURL: string | null; store: string | null };

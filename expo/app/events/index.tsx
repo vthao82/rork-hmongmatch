@@ -12,8 +12,8 @@ export function EventRow({ e, onPress, badge }: { e: HmongEvent; onPress: () => 
   return (
     <TouchableOpacity style={s.row} onPress={onPress} testID={`event-${e.id}`}>
       <View style={s.dateBox}>
-        <Text style={s.dateMon}>{new Date(e.startsAt).toLocaleString("en-US", { month: "short" }).toUpperCase()}</Text>
-        <Text style={s.dateDay}>{new Date(e.startsAt).getDate()}</Text>
+        <Text style={s.dateMon}>{new Date(e.startsAt).toLocaleString("en-US", { month: "short", timeZone: e.timeZone }).toUpperCase()}</Text>
+        <Text style={s.dateDay}>{new Date(e.startsAt).toLocaleString("en-US", {day: "numeric", timeZone: e.timeZone})}</Text>
       </View>
       <View style={{ flex: 1 }}>
         <Text style={s.title} numberOfLines={1}>{e.title}</Text>
@@ -43,7 +43,7 @@ export default function EventsScreen() {
 
   const todayStart = new Date().setHours(0, 0, 0, 0);
   const upcoming = useMemo(
-    () => approved.filter((e) => e.startsAt >= todayStart && (stateFilter === "All" || stateKey(e.state) === stateKey(stateFilter))),
+    () => approved.filter((e) => (e.dayEndsAt ? e.dayEndsAt > Date.now() : e.startsAt >= todayStart) && (stateFilter === "All" || stateKey(e.state) === stateKey(stateFilter))),
     [approved, todayStart, stateFilter]
   );
   const myPending = mine.filter((e) => e.status !== "approved");

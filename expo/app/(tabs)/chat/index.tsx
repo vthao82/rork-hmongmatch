@@ -43,9 +43,9 @@ export default function ChatTab() {
   const ins = useSafeAreaInsets();
   const router = useRouter();
   const t = useT();
-  const { byId: liveById } = useAllProfiles();
   const { threads } = useChatThreads();
   const { deletedIds, matchIds } = useMyMatches();
+  const { byId: liveById } = useAllProfiles(matchIds);
   const [q, setQ] = useState<string>("");
   const [newOpen, setNewOpen] = useState<boolean>(false);
   const wide = useWideWeb();

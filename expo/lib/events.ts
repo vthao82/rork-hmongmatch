@@ -14,6 +14,9 @@ export type HmongEvent = {
   dateText: string;
   timeText: string;
   startsAt: number;
+  timeZone?: string;
+  reminderAt?: number;
+  dayEndsAt?: number;
   status: EventStatus;
   createdBy: string;
   going: string[];
@@ -22,6 +25,12 @@ export type HmongEvent = {
 };
 
 export type EventComment = { id: string; uid: string; text: string; parentId: string | null; replyTo: string | null; createdAt: number };
+
+export function venueTimeZone(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value) return undefined;
+  try { return new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone; }
+  catch { return undefined; }
+}
 
 function toEvent(id: string, d: Record<string, any>): HmongEvent {
   return {
@@ -33,6 +42,8 @@ function toEvent(id: string, d: Record<string, any>): HmongEvent {
     state: d.state ?? "",
     dateText: d.dateText ?? "",
     timeText: d.timeText ?? "",
+    timeZone: venueTimeZone(d.timeZone),
+    dayEndsAt: d.dayEndsAt,
     startsAt: typeof d.startsAt === "number" ? d.startsAt : 0,
     status: d.status ?? "pending",
     createdBy: d.createdBy ?? "",
@@ -48,6 +59,44 @@ export function parseEventDate(s: string): number | null {
   if (!m) return null;
   const d = new Date(Number(m[3]), Number(m[1]) - 1, Number(m[2]));
   return Number.isNaN(d.getTime()) || d.getMonth() !== Number(m[1]) - 1 ? null : d.getTime();
+}
+
+// Interpret a venue's wall clock independently of the organizer's device.
+export function eventSchedule(dateText: string, timeText: string, timeZone: string) {
+  const date = parseEventDate(dateText);
+  if (date === null) throw new Error("Enter the date as MM/DD/YYYY.");
+  const d = new Date(date);
+  const day = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  let fmt: Intl.DateTimeFormat;
+  try {
+    fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+  } catch { throw new Error("Enter the venue’s time zone, for example America/Chicago or Asia/Bangkok."); }
+  function instant(wall: number) {
+    let guess = wall;
+    for (let i = 0; i < 4; i++) {
+      const p = Object.fromEntries(fmt.formatToParts(guess).map(part => [part.type, Number(part.value)]));
+      const delta = wall - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+      if (delta === 0) return guess;
+      guess += delta;
+    }
+    throw new Error("That time doesn't exist in the venue’s time zone. Choose a different start time.");
+  }
+  const match = /^(\d{1,2})(?::([0-5]\d))?\s*(am|pm)?(?=\s*[-–—]|$)/i.exec(timeText.trim());
+  const h = Number(match?.[1]);
+  const meridiem = match?.[3]?.toLowerCase();
+  if (timeText.trim() && (!match || (meridiem ? h < 1 || h > 12 : h > 23 || !match[2]))) {
+    throw new Error("Enter a start time like 10:00 AM or 18:00. Leave it blank if unknown.");
+  }
+  const hour = !match ? 0 : meridiem ? h % 12 + (meridiem === "pm" ? 12 : 0) : h;
+  return {
+    timeZone: fmt.resolvedOptions().timeZone,
+    startsAt: instant(day + (hour * 60 + Number(match?.[2] ?? 0)) * 60000),
+    reminderAt: instant(day - 6 * 3600000),
+    dayEndsAt: instant(day + 86400000),
+  };
 }
 
 function useEventQuery(field: "status" | "createdBy", value: string | null) {
