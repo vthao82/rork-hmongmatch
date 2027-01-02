@@ -1,16 +1,16 @@
 <section class="bound hero">
 <div><p class="over">Where Hmong hearts meet</p>
 <h1>Find your forever, <em>rooted in tradition.</em></h1>
-<p class="intro">The dating app for Hmong singles who value culture, family and real commitment. Swipe on your phone or right here on your computer.</p>
+<p class="intro">Hmong Date is a free-to-join dating app and website for Hmong singles who value culture, family and real commitment. Meet someone nearby or get to know someone farther away.</p>
 <div class="actions"><a class="gold" href="/login?mode=signup">Join free</a><a class="more" href="/how-it-works">How it works →</a></div>
 <p class="trust">18+ &nbsp; · &nbsp; Free to join &nbsp; · &nbsp; No download needed</p></div>
 <div class="gallery" role="group" aria-label="Hmong Date photos">
 <div class="portrait">
-<img src="/landing/hero-1.jpg" alt="" class="active" fetchpriority="high">
-<img src="/landing/hero-2.jpg" alt="" fetchpriority="low">
-<img src="/landing/hero-3.jpg" alt="" fetchpriority="low">
-<img src="/landing/hero-4.jpg" alt="" fetchpriority="low">
-<img src="/landing/hero-5.jpg" alt="" fetchpriority="low">
+<img src="/landing/hero-1.jpg" alt="A couple overlooking the city at sunset" class="active" fetchpriority="high" width="1376" height="768">
+<img src="/landing/hero-2.jpg" alt="A couple in traditional Hmong clothing in the mountains" decoding="async" fetchpriority="low">
+<img src="/landing/hero-3.jpg" alt="" decoding="async" fetchpriority="low">
+<img src="/landing/hero-4.jpg" alt="" decoding="async" fetchpriority="low">
+<img src="/landing/hero-5.jpg" alt="" decoding="async" fetchpriority="low">
 <span>&#10023; &nbsp;Real connections, real culture</span></div>
 <div class="dots" hidden></div>
 </div></section>
@@ -33,6 +33,7 @@
   function show(index) {
     current = index;
     photos.forEach((photo, i) => {
+      photo.setAttribute('aria-hidden', String(i !== index));
       photo.classList.toggle('active', i === index);
       dots[i].setAttribute('aria-pressed', String(i === index));
     });
@@ -70,4 +71,11 @@
 <a class="more" href="/safety">Read the safety guide →</a></div>
 <div><p class="over">Free or Unlimited</p><h2>Start for free.</h2><p>Get 10 likes a day and unlimited chat with your matches for free. With Unlimited, you can also message before matching.</p>
 <a class="more" href="/pricing">Compare plans →</a></div></section>
+<section class="bound block guides" aria-labelledby="guide-heading">
+<p class="over">Dating guides</p><h2 id="guide-heading">Connecting Hmong singles <em>around the world.</em></h2>
+<div class="guide-links">
+<a href="/hmong-singles"><h3>Meet Hmong singles</h3><p>Find a local gathering and turn a shared interest into a first date.</p><span>Meeting nearby ↗</span></a>
+<a href="/hmong-dating-worldwide"><h3>Across the world</h3><p>Make time for each other when your morning is their evening.</p><span>Long-distance dating ↗</span></a>
+<a href="/hmong-dating-traditions"><h3>Our traditions</h3><p>Talk about family, clan customs and introductions in your own way.</p><span>Dating traditions ↗</span></a>
+</div></section>
 <section class="bound block questions"><p class="over">Before you join</p><h2>Common questions</h2>{{questions}}<a class="more" href="/faq">All questions →</a></section>
