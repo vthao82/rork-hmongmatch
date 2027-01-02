@@ -63,7 +63,8 @@
 .hd .tiles a:hover img{transform:scale(1.045)}
 .hd .tiles a:before{background:linear-gradient(transparent 14%,#1d0717e6 75%,#1d0717)}
 .hd .tiles p{font-size:15px;margin-top:10px;color:#fff3ed}
-.hd .light{background:#fff5e7;color:#38112b;--gold:#91243d;--muted:#614757}
+.hd .walkthrough{border-block:1px solid var(--line)}
+.hd .walkthrough .setup{max-width:50ch;margin:18px auto 0;font-size:clamp(16px,1.4vw,18px);text-wrap:balance}
 .hd .phones{grid-template-columns:repeat(3,1fr);margin:42px auto 30px;max-width:990px;text-align:center}
 .hd figure{margin:0}
 .hd .phone{width:min(72%,208px);margin:auto;border-radius:30px;overflow:hidden;border:6px solid #1a1119;box-shadow:0 15px 30px #35132d35,0 0 0 2px #ba935e}

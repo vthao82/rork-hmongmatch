@@ -42,7 +42,7 @@ const closing = `<section class="closing"><div class="bound">
 <p class="over">Made by Hmong, for Hmong</p><h2>Start with a hello.</h2>
 ${signup}<p>Available on the web today. Android and iPhone apps coming soon.</p></div></section>`;
 const faq = [
-  ['Can I join Hmong Date without downloading an app?', 'Yes. <a href="/login?mode=signup">Create a free account</a> from a phone or computer. You can browse profiles, match and chat in your browser.'],
+  ['Can I join Hmong Date without downloading an app?', 'Yes. <a href="/login?mode=signup">Create a free account</a> from a phone or computer. Create your profile and complete enrollment. Then you can browse profiles, match and chat in your browser.'],
   ['How many messages can I send?', 'Once you match, you can send each other as many texts and photos as you like for free. With Unlimited, you can also message someone before you match.'],
   ['Is Hmong Date free?', 'Yes. The free plan includes daily likes and unlimited chat with matches, profile browsing and community events. <a href="/pricing">Compare plans</a> for exact limits and Unlimited features.'],
   ['Do I have to show my clan?', 'You can keep your clan private. If family background matters to you, ask about it respectfully when you both feel comfortable.'],
@@ -81,7 +81,7 @@ const pages = {
   'how-it-works': ['How Hmong Date Works – Profiles, Matches and Chat',
     'Learn how to meet Hmong singles, personalize your profile and start a conversation on Hmong Date.',
     `<p class="over">How it works</p><h1>Meet someone who <em>gets you.</em></h1>
-    <p class="intro">Start with your own story. Choose photos, share what you’re looking for and give someone a reason to ask a question.</p>
+    <p class="intro">First, create your profile and complete enrollment to start browsing and matching. Choose photos, share what you’re looking for and give someone a reason to ask a question.</p>
     ${phones}
     <h2>Write a profile someone can answer</h2><p>Instead of just “I love food,” try “My family debates who makes the best pepper dip. What’s always on your table?” Add the languages you speak and the interests you’d love to share.</p>
     <h2>After you match</h2><p>Chat for free with no daily message limit. Take your time getting to know each other. If you both want to meet, choose a public spot or a <a href="/hmong-events">community event</a>. Read our <a href="/safety">first date tips</a> before you go.</p>`],
