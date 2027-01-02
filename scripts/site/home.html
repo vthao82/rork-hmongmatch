@@ -1,11 +1,57 @@
 <section class="bound hero">
 <div><p class="over">Where Hmong hearts meet</p>
-<h1>Meet Hmong singles.<br><em>Find your forever.</em></h1>
-<p class="intro">A Hmong dating app for people who value culture, family and commitment. Meet someone on your phone or computer today.</p>
+<h1>Find your forever, <em>rooted in tradition.</em></h1>
+<p class="intro">The dating app for Hmong singles who value culture, family and real commitment. Swipe on your phone or right here on your computer.</p>
 <div class="actions"><a class="gold" href="/login?mode=signup">Join free</a><a class="more" href="/how-it-works">How it works →</a></div>
 <p class="trust">18+ &nbsp; · &nbsp; Free to join &nbsp; · &nbsp; No download needed</p></div>
-<div class="portrait"><img src="/landing/hero-1.jpg" width="1376" height="768" alt="A couple celebrating their Hmong heritage" fetchpriority="high">
-<span>Rooted in tradition</span></div></section>
+<div class="gallery" role="group" aria-label="Hmong Date photos">
+<div class="portrait">
+<img src="/landing/hero-1.jpg" alt="" class="active" fetchpriority="high">
+<img src="/landing/hero-2.jpg" alt="" fetchpriority="low">
+<img src="/landing/hero-3.jpg" alt="" fetchpriority="low">
+<img src="/landing/hero-4.jpg" alt="" fetchpriority="low">
+<img src="/landing/hero-5.jpg" alt="" fetchpriority="low">
+<span>&#10023; &nbsp;Real connections, real culture</span></div>
+<div class="dots" hidden></div>
+</div></section>
+<script>
+(() => {
+  const gallery = document.querySelector('.hd .gallery');
+  const photos = gallery.querySelectorAll('img');
+  const controls = gallery.querySelector('.dots');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  let current = 0, timer;
+  const dots = Array.from(photos, (_, index) => {
+    const dot = document.createElement('button');
+    dot.setAttribute('aria-label', 'Show photo ' + (index + 1));
+    dot.onclick = () => { setPlaying(false); show(index); };
+    controls.append(dot);
+    return dot;
+  });
+  const toggle = document.createElement('button');
+  controls.append(toggle);
+  function show(index) {
+    current = index;
+    photos.forEach((photo, i) => {
+      photo.classList.toggle('active', i === index);
+      dots[i].setAttribute('aria-pressed', String(i === index));
+    });
+  }
+  function setPlaying(play) {
+    clearInterval(timer);
+    timer = play ? setInterval(() => {
+      if (!document.hidden && gallery.offsetWidth) show((current + 1) % photos.length);
+    }, 5000) : null;
+    toggle.setAttribute('aria-label', play ? 'Pause slideshow' : 'Play slideshow');
+    toggle.textContent = play ? 'II' : String.fromCharCode(9654);
+  }
+  toggle.onclick = () => setPlaying(!timer);
+  motion.addEventListener('change', () => setPlaying(!motion.matches));
+  controls.hidden = false;
+  show(0);
+  setPlaying(!motion.matches);
+})();
+</script>
 <section class="bound block"><p class="over">Why Hmong Date</p>
 <h2>Dating that honors <em>where you come from.</em></h2>
 <div class="tiles">
