@@ -45,7 +45,6 @@ const faq = [
   ['Can I join Hmong Date without downloading an app?', 'Yes. <a href="/login?mode=signup">Create a free account</a> from a phone or computer. Create your profile and complete enrollment. Then you can browse profiles, match and chat in your browser.'],
   ['How many messages can I send?', 'Once you match, you can send each other as many texts and photos as you like for free. With Unlimited, you can also message someone before you match.'],
   ['Is Hmong Date free?', 'Yes. The free plan includes daily likes and unlimited chat with matches, profile browsing and community events. <a href="/pricing">Compare plans</a> for exact limits and Unlimited features.'],
-  ['Do I have to show my clan?', 'Your clan is visible to other members. The &ldquo;Hide people from my clan&rdquo; setting filters who you see in Discover, Interests and picks. It does not hide your clan from others.'],
   ['Who can join?', 'Hmong Date is for adults 18 and older. It’s built around Hmong culture, with space to share your dialect, interests and relationship goals.'],
   ['How do I meet Hmong singles near me?', 'Set your preferred distance and explore profiles. Look at <a href="/hmong-events">community events</a> for another way to meet people in your area. Available matches vary by location.'],
   ['What should I do if a message worries me?', 'Stop replying. Use the menu on the profile or chat to report the member. You can also block them. See the <a href="/safety">safety guide</a> for help.'],
@@ -109,7 +108,7 @@ const pages = {
     <h2>Plan your first date</h2><p>Choose a busy public location, arrange your own transportation and tell someone you trust where you’re going. Leave if you feel uncomfortable.</p>
     <h2>Report a concern</h2><p>Open the menu on the profile or chat and choose Report. For help, <a href="/support">contact support</a>. In immediate danger, contact local emergency services.</p>`],
   faq: ['Hmong Date FAQ – Joining, Privacy and Subscriptions',
-    'Answers about free membership, clan privacy, finding Hmong singles nearby, dating safety and managing your subscription.',
+    'Answers about free membership, finding Hmong singles nearby, dating safety and managing your subscription.',
     `<p class="over">Hmong Date FAQ</p><h1>Questions about <em>joining?</em></h1>${questions(faq.length)}
     <p>Still need help? <a href="/support">Contact support</a>.</p>`]
 };
