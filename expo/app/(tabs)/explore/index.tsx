@@ -9,7 +9,7 @@ import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import Colors from "@/constants/colors";
 import { Profile } from "@/mocks/profiles";
-import { useDiscoverProfiles, recordSwipe, deleteSwipe } from "@/lib/discoverProfiles";
+import { useDiscoverProfiles, recordSwipe, deleteSwipe, useMyMatches } from "@/lib/discoverProfiles";
 import HmongMatchHeader from "@/components/HmongMatchHeader";
 import RedBackground from "@/components/RedBackground";
 import { useTier } from "@/providers/TierProvider";
@@ -133,6 +133,7 @@ export default function BrowseScreen() {
   const { data: me } = useOnboarding();
   const [filterOpen, setFilterOpen] = useState<boolean>(false);
   const filters = useMemo(() => filtersFor(me), [me]);
+  const { matchIds } = useMyMatches();
   const filterCount = activeFilterCount(filters, isPaid);
   const matching = useMemo(() => liveProfiles.filter(p => passesExploreFilters(p, filters, me, isPaid)), [liveProfiles, filters, me, isPaid]);
   const queue = useMemo(() => matching.filter(p => !dismissedIds.has(p.id)), [matching, dismissedIds]);
@@ -171,10 +172,9 @@ export default function BrowseScreen() {
 
   const onMessage = useCallback(() => {
     if (!current) return;
-    if (!isPaid) {
+    if (!isPaid && !matchIds.includes(current.id)) {
       Alert.alert(
-        "Chat is a paid feature",
-        "You must match with a user to use chat option, or you can upgrade to use this feature freely.",
+        "Match to chat for free", "Once you match, you can chat as much as you like. Upgrade to Unlimited to message before matching.",
         [
           { text: "Maybe later", style: "cancel" },
           { text: "Upgrade", onPress: () => router.push("/subscription") },
@@ -183,7 +183,7 @@ export default function BrowseScreen() {
       return;
     }
     router.push(`/chat/${current.id}`);
-  }, [current, router, isPaid]);
+  }, [current, router, isPaid, matchIds]);
 
   const onRewind = useCallback(() => {
     if (history.length === 0) return;

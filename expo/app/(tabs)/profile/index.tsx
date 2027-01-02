@@ -183,7 +183,8 @@ export default function ProfileScreen() {
             { label: "Likes", free: "10/day" },
             { label: "Dislikes", free: "10/day" },
             { label: "Rewinds", free: "10/day" },
-            { label: "Chat", free: "Match only" },
+            { label: "Chat with matches", free: "Unlimited", paid: "Unlimited" },
+            { label: "Message before matching", free: null },
             { label: "Interest Access", free: "Limited" },
             { label: "Profile Boost", free: "1/month", paid: "2/month" },
           ].map(r => (

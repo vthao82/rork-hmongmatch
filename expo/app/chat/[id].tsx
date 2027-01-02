@@ -35,11 +35,11 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
   const router = useRouter();
   const ins = useSafeAreaInsets();
   const t = useT();
-  const { consumeMessage } = useTier();
+  const { isPaid } = useTier();
   const { byId: liveById } = useAllProfiles(id ? [id] : []);
   const me = auth.currentUser;
   // Prefer live Firestore profile; fall back to mocks during loading or for legacy IDs
-  const { deletedIds } = useMyMatches();
+  const { deletedIds, matchIds, loading: loadingMatches } = useMyMatches();
   // Member deleted their account: keep the chat readable, but no replies
   const gone = !!id && deletedIds.has(id) && !liveById[id];
   const pr = (id ? liveById[id] : null) ?? mockProfiles.find(x => x.id === id) ?? (gone ? { ...mockProfiles[0], id, name: "Deleted member", age: 0, photos: [""], verified: false, isOnline: false } : undefined);
@@ -47,7 +47,9 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
   const activeText = useActiveLabel(id);
   const otherTyping = useOtherTyping(matchId, id);
   const pingTyping = useTypingPinger(matchId, me?.uid);
-  const { matchIds } = useMyMatches();
+  const canSend = !!id && !gone && (isPaid || matchIds.includes(id));
+  const activeRecipient = useRef<string | null>(null);
+  activeRecipient.current = canSend ? id : null;
   const { data: onb } = useOnboarding();
   const receiptsOn = onb.showReadReceipts !== false;
   const otherSeenAt = useOtherSeenAt(matchId, id, receiptsOn);
@@ -159,8 +161,7 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
     const trimmed = tx.trim();
     if (!trimmed) return;
     if (!id) return;
-    const ok = consumeMessage();
-    if (!ok) return;
+    if (!canSend) return;
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setTx("");
     pingTyping(true);
@@ -184,7 +185,7 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
       const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.7, allowsEditing: false };
       const res = source === "camera" ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
       if (res.canceled || !res.assets?.[0]) return;
-      if (!consumeMessage()) return;
+      if (activeRecipient.current !== id) return;
       const a = res.assets[0];
       setSendingPhoto(true);
       const out = await sendChatPhoto(id, { uri: a.uri, width: a.width, height: a.height });
@@ -340,6 +341,10 @@ export function ChatConversation({ id, embedded, onClose }: { id?: string; embed
         )}
         {gone ? (
           <Text style={{ color: "rgba(255,255,255,0.6)", textAlign: "center", padding: 18, paddingBottom: Math.max(ins.bottom, 12) + 24 }} testID="chat-deleted-note">This member deleted their account. You can read past messages but can't reply.</Text>
+        ) : !canSend ? (
+          <Text style={{ color: "#fff", textAlign: "center", padding: 18, paddingBottom: Math.max(ins.bottom, 12) + 24 }}>
+            {loadingMatches ? "Checking match..." : "You need an active match to chat for free."}
+          </Text>
         ) : (
         <View style={[s.ir, { paddingBottom: Math.max(ins.bottom, 12) + 24 }]}>
           <TouchableOpacity style={s.videoBtn} onPress={onAttach} disabled={sendingPhoto} testID="attach-photo-btn">

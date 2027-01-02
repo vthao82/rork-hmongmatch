@@ -98,7 +98,7 @@ export default function ProfileStackScreen() {
 
   const onMessage = () => {
     if (!isPaid && !matchIds.includes(profile.id)) {
-      Alert.alert("Chat is a paid feature", "You must match with a user to chat, or upgrade to message anyone.", [
+      Alert.alert("Match to chat for free", "Once you match, you can chat as much as you like. Upgrade to Unlimited to message before matching.", [
         { text: "Maybe later", style: "cancel" },
         { text: "Upgrade", onPress: () => router.push("/subscription") },
       ]);

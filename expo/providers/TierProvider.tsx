@@ -41,7 +41,6 @@ export const FREE_LIMITS = {
   dislikes: 10,
   swipes: 25,
   rewinds: 10,
-  messages: 5,
   boostMin: 60,
   boostsPerMonth: 1,
 };
@@ -60,7 +59,6 @@ type Usage = {
   dislikes: number;
   swipes: number;
   rewinds: number;
-  messages: number;
   boostUsedAt?: number;
   boostActiveUntil?: number;
   /** Timestamps (ms) of each boost START in the trailing 30 days. */
@@ -84,7 +82,7 @@ function today(): string {
 const DISLIKE_START = 0;
 
 function emptyUsage(): Usage {
-  return { date: today(), likes: 0, dislikes: 0, swipes: 0, rewinds: 0, messages: 0, boostHistory: [], seenIds: [] };
+  return { date: today(), likes: 0, dislikes: 0, swipes: 0, rewinds: 0, boostHistory: [], seenIds: [] };
 }
 
 // Migrate any legacy stored tier value ("plus"/"gold") to "unlimited".
@@ -269,16 +267,14 @@ export const [TierProvider, useTier] = createContextHook(() => {
     const overLikes = next.likes >= FREE_LIMITS.likes;
     const overSwipes = next.swipes >= FREE_LIMITS.swipes;
     const overRewinds = next.rewinds >= FREE_LIMITS.rewinds;
-    const overMsgs = next.messages >= FREE_LIMITS.messages;
-    if (overLikes || overSwipes || overRewinds || overMsgs) {
+    if (overLikes || overSwipes || overRewinds) {
       setShowLimitModal(true);
       return;
     }
     const pct =
       next.likes / FREE_LIMITS.likes * 100 >= 75 ||
       next.swipes / FREE_LIMITS.swipes * 100 >= 75 ||
-      next.rewinds / FREE_LIMITS.rewinds * 100 >= 75 ||
-      next.messages / FREE_LIMITS.messages * 100 >= 75;
+      next.rewinds / FREE_LIMITS.rewinds * 100 >= 75;
     if (pct) setShow75Modal(true);
   }, [isPaid]);
 
@@ -332,18 +328,6 @@ export const [TierProvider, useTier] = createContextHook(() => {
     setUsage(next);
     persistUsage(next);
     if (!silent) checkAndPrompt(next);
-    return true;
-  }, [isPaid, usage, persistUsage, checkAndPrompt]);
-
-  const consumeMessage = useCallback((): boolean => {
-    if (!isPaid && usage.messages >= FREE_LIMITS.messages) {
-      setShowLimitModal(true);
-      return false;
-    }
-    const next: Usage = { ...usage, messages: usage.messages + 1 };
-    setUsage(next);
-    persistUsage(next);
-    checkAndPrompt(next);
     return true;
   }, [isPaid, usage, persistUsage, checkAndPrompt]);
 
@@ -411,7 +395,6 @@ export const [TierProvider, useTier] = createContextHook(() => {
     dislikes: isPaid ? Infinity : Math.max(0, FREE_LIMITS.dislikes - usage.dislikes),
     swipes: isPaid ? Infinity : Math.max(0, FREE_LIMITS.swipes - usage.swipes),
     rewinds: isPaid ? Infinity : Math.max(0, FREE_LIMITS.rewinds - usage.rewinds),
-    messages: isPaid ? Infinity : Math.max(0, FREE_LIMITS.messages - usage.messages),
   };
 
   return {
@@ -434,7 +417,6 @@ export const [TierProvider, useTier] = createContextHook(() => {
     consumeSwipe,
     markSeen,
     consumeRewind,
-    consumeMessage,
     startBoost,
     stopBoost,
     boostActive,

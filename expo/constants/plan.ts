@@ -4,7 +4,7 @@ export const UNLIMITED_FEATURES = [
   "Unlimited likes",
   "Unlimited dislikes",
   "Unlimited rewinds",
-  "Unlimited chat",
+  "Message before matching",
   "Unlimited Interest Access",
   "Profile Boost 2x per month",
   "Unlimited new features",

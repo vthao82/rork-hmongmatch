@@ -70,10 +70,28 @@
 .hd .closing{background:linear-gradient(#290723be,#27061bdb),url(/landing/hero-5.jpg) center 40%/cover;text-align:center;padding:70px 0}
 .hd .closing .gold{margin:22px auto}
 .hd .closing p:last-child,.hd .base{font-size:14px}
-.hd .base{text-align:center;padding:44px 0}
-.hd .base .brand img{margin:0 auto 30px}
-.hd .base nav{justify-content:center;flex-wrap:wrap;gap:10px 22px;margin-bottom:20px}
-.hd .base p{font-size:13px}
+.hd .base{position:relative;margin:0;padding:58px 0 24px;text-align:left;color:#f2dfe0;background:radial-gradient(ellipse at top left,#411026,transparent 66%),#170c1b;border-top:1px solid #d9aa665c}
+.hd .base:before{content:"";position:absolute;left:50%;top:0;width:11px;height:11px;transform:translate(-50%,-50%) rotate(45deg);background:#ebbe78;border:3px solid #27101e;outline:1px solid #d6a969}
+.hd .foot-grid{display:grid;grid-template-columns:1.65fr repeat(4,1fr);gap:24px}
+.hd .base .brand{width:fit-content;margin:0 0 18px}
+.hd .base .identity>a:last-child{font-size:13px;color:#e5cbcb}
+.hd .base nav{align-items:flex-start;flex-direction:column;gap:0}
+.hd .base strong{font:650 12px/1.5 system-ui;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.hd .base nav a{display:block;padding:6px 0;line-height:1.55}
+.hd .base a:hover,.hd .base a:focus-visible{color:var(--gold);text-decoration:underline}
+.hd .signature{margin-top:36px;padding-top:20px;border-top:1px solid var(--line);color:#cbb7bf;text-align:center;letter-spacing:.05em}
+@media(max-width:880px){
+ .hd .foot-grid{grid-template-columns:repeat(4,1fr)}
+ .hd .identity{grid-column:1/-1;text-align:center;margin-bottom:10px}
+ .hd .base .brand{margin:0 auto 10px}
+}
+@media(max-width:660px){
+ .hd .base{padding:36px 0 20px}
+ .hd .foot-grid{grid-template-columns:repeat(2,1fr);gap:24px 14px;max-width:420px}
+ .hd .base strong{margin-bottom:6px;font-size:11px;letter-spacing:.12em}
+ .hd .base nav a{padding:9px 0}
+ .hd .signature{margin-top:22px}
+}
 .hd .article{padding:70px 0}
 .hd .article h2{font-size:clamp(28px,4vw,38px);margin:42px 0 14px}
 .hd .article>p:not(.over){margin-top:18px;max-width:72ch;font-size:18px}

@@ -25,15 +25,26 @@ const header = `<a class="skip" href="#main">Skip to content</a>
 <details class="menu"><summary aria-label="Menu"><span></span></summary>
 <nav aria-label="Mobile">${links(nav)}<a href="/support">Support</a></nav></details>
 </div></header>`;
-const footer = `<footer class="bound base">${logo}
-<nav aria-label="Explore">${links(nav)}</nav><nav aria-label="Help and policies">${links(resources)}</nav>
-<p>© ${new Date().getFullYear()} Hmong Date &nbsp; · &nbsp; <a href="mailto:support@hmongdate.com">support@hmongdate.com</a></p></footer>`;
+const destinations = { ...nav, ...resources };
+const footerGroup = (label, pages) => `<nav aria-label="${label}">
+<strong>${label}</strong>${links(Object.fromEntries(pages.map(page => [page, destinations[page]])))}</nav>`;
+const footer = `<footer class="base">
+<div class="bound foot-grid">
+<div class="identity">${logo}<a href="mailto:support@hmongdate.com">support@hmongdate.com</a></div>
+${footerGroup('Discover', ['about','how-it-works','hmong-events','hmong-dating-guide'])}
+${footerGroup('Membership', ['pricing','faq','support','refund-policy'])}
+${footerGroup('Safety', ['safety','child-safety','delete-account','law-enforcement'])}
+${footerGroup('Legal', ['terms','privacy','cookies','acceptable-use'])}
+</div>
+<div class="bound signature"><small>&copy; ${new Date().getFullYear()} Hmong Date</small></div>
+</footer>`;
 const closing = `<section class="closing"><div class="bound">
 <p class="over">Made by Hmong, for Hmong</p><h2>Start with a hello.</h2>
 ${signup}<p>Available on the web today. Android and iPhone apps coming soon.</p></div></section>`;
 const faq = [
   ['Can I join Hmong Date without downloading an app?', 'Yes. <a href="/login?mode=signup">Create a free account</a> from a phone or computer. You can browse profiles, match and chat in your browser.'],
-  ['Is Hmong Date free?', 'Yes. The free plan includes daily likes and messages, profile browsing and community events. <a href="/pricing">Compare plans</a> for exact limits and Unlimited features.'],
+  ['How many messages can I send?', 'Once you match, you can send each other as many texts and photos as you like for free. With Unlimited, you can also message someone before you match.'],
+  ['Is Hmong Date free?', 'Yes. The free plan includes daily likes and unlimited chat with matches, profile browsing and community events. <a href="/pricing">Compare plans</a> for exact limits and Unlimited features.'],
   ['Do I have to show my clan?', 'You can keep your clan private. If family background matters to you, ask about it respectfully when you both feel comfortable.'],
   ['Who can join?', 'Hmong Date is for adults 18 and older. It’s built around Hmong culture, with space to share your dialect, interests and relationship goals.'],
   ['How do I meet Hmong singles near me?', 'Set your preferred distance and explore profiles. Look at <a href="/hmong-events">community events</a> for another way to meet people in your area. Available matches vary by location.'],
@@ -73,7 +84,7 @@ const pages = {
     <p class="intro">Start with your own story. Choose photos, share what you’re looking for and give someone a reason to ask a question.</p>
     ${phones}
     <h2>Write a profile someone can answer</h2><p>Instead of just “I love food,” try “My family debates who makes the best pepper dip. What’s always on your table?” Add the languages you speak and the interests you’d love to share.</p>
-    <h2>After you match</h2><p>Begin in chat and take your time. If you both want to meet, choose a public spot or a <a href="/hmong-events">community event</a>. Read our <a href="/safety">first date tips</a> before you go.</p>`],
+    <h2>After you match</h2><p>Chat for free with no daily message limit. Take your time getting to know each other. If you both want to meet, choose a public spot or a <a href="/hmong-events">community event</a>. Read our <a href="/safety">first date tips</a> before you go.</p>`],
   about: ['About Hmong Date – Dating With Hmong Culture in Mind',
     'Discover how Hmong Date brings culture, dialect, family traditions and personal choice into online dating.',
     `<p class="over">About Hmong Date</p><h1>Made by Hmong, <em>for Hmong.</em></h1>

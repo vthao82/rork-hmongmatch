@@ -28,7 +28,7 @@ STAY IN CONTROL
 • Delete your account and data whenever you want, right in the app.
 
 HMONG DATE UNLIMITED (optional)
-Free members get daily likes, views and rewinds. Upgrade to Unlimited for unlimited likes, see everyone who liked you, unlimited rewinds and Interests browsing, message anyone, and spot new members with the NEW badge. Subscriptions renew monthly until cancelled in Google Play.
+Free members get unlimited chat with matches, plus daily likes, views and rewinds. Upgrade to Unlimited for unlimited likes, see everyone who liked you, unlimited rewinds and Interests browsing, message before matching, and spot new members with the NEW badge. Subscriptions renew monthly until cancelled in Google Play.
 
 You must be 18 or older to use Hmong Date.
 

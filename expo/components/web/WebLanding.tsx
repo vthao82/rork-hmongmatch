@@ -173,7 +173,7 @@ export default function WebLanding() {
           <View style={s.bandShade} />
           <View style={s.bandInner}>
             <Text style={[s.h2, { fontSize: wide ? 48 : 32, textAlign: "center" }]}>Your people are already here.</Text>
-            <Text style={s.bandSub}>Free members get daily likes and messages. Already have Unlimited? Sign in with the same Hmong Date account to use it here.</Text>
+            <Text style={s.bandSub}>Free members get daily likes and unlimited chat with matches. Already have Unlimited? Sign in with the same Hmong Date account to use it here.</Text>
             <TouchableOpacity style={[s.cta, { alignSelf: "center", marginTop: 26 }]} onPress={login} testID="landing-get-started"><Text style={s.ctaTxt}>Start for free</Text></TouchableOpacity>
           </View>
         </View>
