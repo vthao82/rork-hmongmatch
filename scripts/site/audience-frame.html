@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Public page measurement</title>
+</head><body>
+<script>
+(() => {
+  if (parent === window || location.origin !== 'https://hmongdate.com' ||
+      parent.location.origin !== location.origin || localStorage.getItem('hd-analytics-choice-v1') !== 'yes') return;
+  const pages = {{pages}};
+  const path = parent.location.pathname;
+  if (!Object.hasOwn(pages, path) || !parent.document.getElementById('hd-public') ||
+      parent.document.getElementById('hd-public').hidden) return;
+  const id = 'G-8B9Q3L6QVZ';
+  // Only pass a known referring domain. Do not send arbitrary URLs, query strings or fragments.
+  const ref = parent.document.referrer;
+  const host = ref && new URL(ref).hostname;
+  const sources = ['google.com','bing.com','facebook.com','instagram.com','tiktok.com','youtube.com','yahoo.com','duckduckgo.com','hmongdate.com'];
+  const source = sources.find(domain => host === domain || host.endsWith('.' + domain));
+  window.dataLayer = [];
+  function gtag(){ window.dataLayer.push(arguments); }
+  gtag('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
+  gtag('js',new Date());
+  gtag('config',id,{
+    send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false,
+    cookie_domain:'none', cookie_expires:15552000, cookie_update:false,
+    page_location:location.origin + path, page_title:pages[path],
+    page_referrer:source ? 'https://' + source + '/' : ''
+  });
+  gtag('event','page_view',{send_to:id});
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+  document.head.append(script);
+})();
+</script>
+</body></html>

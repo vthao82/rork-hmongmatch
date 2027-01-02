@@ -183,11 +183,28 @@ const metadata = (slug,title,description) => {
 };
 const base = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="/favicon.ico">';
 const css = template('public.css');
+// Explicit opt-in for public editorial pages only. Exclude the member shell, legal and support pages.
+const measured = Object.fromEntries(Object.entries(pages).map(([slug,[title]]) => ['/'+slug,title]));
+write('audience-frame.html',template('audience-frame.html').replace('{{pages}}',()=>JSON.stringify(measured)));
+write('analytics.js',template('analytics.js'));
+const choices = `<section id="hd-analytics" aria-label="Analytics cookies" hidden>
+<div>May we use Google Analytics cookies to understand visits to public pages?
+<a href="/cookies">Cookie settings</a> <output aria-live="polite"></output></div>
+<div><button type="button" value="no">Decline</button><button type="button" value="yes">Allow</button></div>
+</section><script defer src="/analytics.js"></script>`;
+const choiceStyle = `<style>
+#hd-analytics:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;color:#fff5ec;background:#300e22;border:1px solid #b28b58;border-radius:16px;padding:16px 20px;font:14px/1.5 system-ui,sans-serif}
+#hd-analytics>div:first-child{flex:1 1 300px}
+#hd-analytics a,#hd-analytics output{color:#ffda93}
+#hd-analytics button{font:600 14px system-ui;padding:10px 18px;min-height:44px;border-radius:24px;border:1px solid #e7c280;color:#ffdfaa;background:#300e22;cursor:pointer;margin:0 6px 0 0}
+#hd-analytics button:hover,#hd-analytics button:focus-visible{color:#300e22;background:#ffda93}
+.hd #hd-analytics{position:fixed;bottom:16px;inset-inline:0;margin-inline:auto;width:min(92%,760px);z-index:60;box-shadow:0 6px 30px #14051780}
+</style>`;
 const page = (slug,title,desc,content) => {
   const main = slug ? `<article class="bound article">${content}</article>` : content;
-  const html = `<div class="hd" id="hd-public">${header}<main id="main">${main}${closing}</main>${footer}</div>`;
+  const html = `<div class="hd" id="hd-public">${header}<main id="main">${main}${closing}</main>${footer}${choices}</div>`;
   const head = `<title>${title}</title><meta name="description" content="${desc}">
-${metadata(slug,title,desc)}${slug ? '' : '<link rel="preload" as="image" href="/landing/hero-1.jpg" fetchpriority="high">'}<style>${css}</style>`;
+${metadata(slug,title,desc)}${choiceStyle}${slug ? '' : '<link rel="preload" as="image" href="/landing/hero-1.jpg" fetchpriority="high">'}<style>${css}</style>`;
   if (slug) return `${base}${head}</head><body style="margin:0">${html}</body></html>`;
   return expo.replace(/<meta name="description"[^>]*>/,'')
     .replace(/<title>.*?<\/title>/,()=>head)
@@ -212,7 +229,10 @@ for (const slug of [...info, 'testers']) {
   const desc = raw.match(/<meta name="description" content="([^"]+)"/)?.[1] || title;
   if (!title) throw Error('Missing page title on '+slug);
   const extra = slug === 'testers' ? marker : metadata(slug,title,desc);
-  if (slug === 'pricing' || slug === 'support') {
+  if (slug === 'cookies') {
+    write('cookies.html',raw.replace('</head>',()=>extra+choiceStyle+'</head>')
+      .replace('<!-- analytics-choice -->',()=>choices));
+  } else if (slug === 'pricing' || slug === 'support') {
     const content = raw.split('</header>')[1]?.split('<footer>')[0];
     if (!content?.includes('<h1>')) throw Error('Check layout for '+slug);
     const styled = raw.split('</head>')[0] + extra + '<style>' + css + '</style></head>';
