@@ -10,7 +10,7 @@ const SANS = "'Manrope', 'Helvetica Neue', Arial, sans-serif";
 const GOLD = "#E8C27A";
 const HERO = [1, 2, 3, 4, 5].map((i) => `/landing/hero-${i}.jpg`);
 const FEATURES = [
-  { icon: Users, img: "/landing/card-clan.jpg", title: "Clan-aware matching", body: "Clan, dialect and hometown up front, with the option to keep your own clan private." },
+  { icon: Users, img: "/landing/card-clan.jpg", title: "Clan-aware matching", body: "Profiles show clan, dialect and hometown. You can filter out people from your own clan." },
   { icon: ShieldCheck, img: "/landing/card-verified.jpg", title: "Verified & safe", body: "Selfie-verified members, blocking, reporting and date-safety tools built in." },
   { icon: CalendarDays, img: "/landing/card-events.jpg", title: "Community events", body: "Hmong New Year, festivals and meetups. See who's going and say hi first." },
   { icon: Heart, img: "/landing/card-longterm.jpg", title: "Made for forever", body: "Prompts, shared interests and daily Most Compatible picks for people who are serious." },

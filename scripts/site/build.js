@@ -45,7 +45,7 @@ const faq = [
   ['Can I join Hmong Date without downloading an app?', 'Yes. <a href="/login?mode=signup">Create a free account</a> from a phone or computer. Create your profile and complete enrollment. Then you can browse profiles, match and chat in your browser.'],
   ['How many messages can I send?', 'Once you match, you can send each other as many texts and photos as you like for free. With Unlimited, you can also message someone before you match.'],
   ['Is Hmong Date free?', 'Yes. The free plan includes daily likes and unlimited chat with matches, profile browsing and community events. <a href="/pricing">Compare plans</a> for exact limits and Unlimited features.'],
-  ['Do I have to show my clan?', 'You can keep your clan private. If family background matters to you, ask about it respectfully when you both feel comfortable.'],
+  ['Do I have to show my clan?', 'Your clan is visible to other members. The &ldquo;Hide people from my clan&rdquo; setting filters who you see in Discover, Interests and picks. It does not hide your clan from others.'],
   ['Who can join?', 'Hmong Date is for adults 18 and older. It’s built around Hmong culture, with space to share your dialect, interests and relationship goals.'],
   ['How do I meet Hmong singles near me?', 'Set your preferred distance and explore profiles. Look at <a href="/hmong-events">community events</a> for another way to meet people in your area. Available matches vary by location.'],
   ['What should I do if a message worries me?', 'Stop replying. Use the menu on the profile or chat to report the member. You can also block them. See the <a href="/safety">safety guide</a> for help.'],
@@ -73,7 +73,7 @@ const pages = {
     <h2>Let the other person choose the language</h2>
     <p>Open with a greeting you like, then ask what feels natural for them. Someone who speaks Hmong with family may prefer to write in English or another language. A simple “What language do you like to text in?” takes away the guesswork.</p>
     <h2>Talk about family without making assumptions</h2>
-    <p>If clan traditions matter to you, explain your own experience first. Try “My family usually asks about clan early on. How does your family approach that?” Respect a decision to keep details private. You can also keep your own clan hidden on your profile.</p>
+    <p>If clan traditions matter to you, explain your own experience first. Try “My family usually asks about clan early on. How does your family approach that?” Respect a decision to keep details private.</p>
     <h2>Say what you hope to find</h2>
     <p>“I would love a long-term relationship, but I prefer to take introductions slowly. How do you feel about that?” A conversation about timing can help you understand each other before bringing family into the picture.</p>
     <h2>Plan a low-pressure meeting</h2>
@@ -90,7 +90,7 @@ const pages = {
     `<p class="over">About Hmong Date</p><h1>Made by Hmong, <em>for Hmong.</em></h1>
     <p class="intro">Sometimes a shared dialect makes a first conversation feel familiar. Sometimes it’s a song you grew up with or the New Year celebration you both remember.</p>
     <img class="banner" src="/landing/hero-2.jpg" alt="">
-    <h2>Room for different traditions</h2><p>Family expectations and clan customs vary. We give you space to share your clan, dialect and hometown, or keep your clan private. You decide what those details mean for your relationships.</p>
+    <h2>Room for different traditions</h2><p>Family expectations and clan customs vary. Your profile shows your clan, dialect and hometown. You decide what those details mean for your relationships.</p>
     <p>Read our <a href="/hmong-dating-guide">guide to Hmong dating and first conversations</a>.</p><h2>Beyond a profile</h2><p>A shared interest can start a conversation. Local celebrations can give it a place to grow. Explore <a href="/hmong-events">Hmong community events</a> or see <a href="/how-it-works">how matching works</a>.</p>`],
   'hmong-events': ['Hmong Community Events – New Year, Festivals and Meetups',
     'Find Hmong New Year celebrations, festivals and local meetups through Hmong Date. Learn how to discover events and RSVP.',

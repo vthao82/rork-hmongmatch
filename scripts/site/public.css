@@ -43,7 +43,7 @@
 .hd .gallery{position:relative;isolation:isolate}
 .hd .gallery:before{content:"";position:absolute;inset:6% -2% 0 4%;border:1px solid #f7d19066;border-radius:30px;z-index:-1}
 .hd .portrait{position:relative;isolation:isolate;aspect-ratio:5/3;border-radius:30px;overflow:hidden;box-shadow:0 24px 70px #16021766;background:linear-gradient(transparent 58%,#21091599)}
-.hd .portrait img,.hd .tiles img,.hd .tiles a:before{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:-1}
+.hd .portrait img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:-1}
 .hd .portrait img{opacity:0;transition:opacity .85s ease;z-index:-2}
 .hd .portrait img.active{opacity:1}
 .hd .portrait:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 62%,#21091599)}
@@ -58,11 +58,13 @@
 .hd .hero+.block,.hd .questions{border-top:1px solid var(--line)}
 .hd .tiles,.hd .phones,.hd .duo{display:grid;gap:20px}
 .hd .tiles{grid-template-columns:repeat(4,1fr);margin-top:40px;text-align:left}
-.hd .tiles a{position:relative;display:flex;align-items:flex-end;min-height:390px;isolation:isolate;overflow:hidden;border-radius:20px;padding:24px 20px;text-decoration:none;border:1px solid var(--line)}
-.hd .tiles img{z-index:-2;transition:transform .4s}
-.hd .tiles a:hover img{transform:scale(1.045)}
-.hd .tiles a:before{background:linear-gradient(transparent 14%,#1d0717e6 75%,#1d0717)}
-.hd .tiles p{font-size:15px;margin-top:10px;color:#fff3ed}
+.hd .tiles a{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;grid-row:span 2;grid-template-rows:subgrid;gap:0;background:#310e21;overflow:hidden;border-radius:20px;text-decoration:none;border:1px solid var(--line);transition:border-color .25s}
+.hd .tiles a:hover,.hd .tiles a:focus-visible{border-color:var(--gold)}
+.hd .tiles a div{padding:22px 18px 20px}
+.hd .tiles h3{font-size:clamp(21px,1.8vw,25px);letter-spacing:-.03em;line-height:1.2}
+.hd .tiles h3 span{color:var(--gold);font:500 18px system-ui}
+.hd .tiles img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-top:1px solid var(--line)}
+.hd .tiles p{font-size:15px;margin-top:9px;line-height:1.5}
 .hd .walkthrough{border-block:1px solid var(--line)}
 .hd .walkthrough .setup{max-width:50ch;margin:18px auto 0;font-size:clamp(16px,1.4vw,18px);text-wrap:balance}
 .hd .phones{grid-template-columns:repeat(3,1fr);margin:42px auto 30px;max-width:990px;text-align:center}
@@ -126,7 +128,7 @@ body:has(>#root)>#hd-public{position:fixed;inset:0;overflow:auto;z-index:2;scrol
  .hd .menu summary{display:grid;place-content:center;gap:5px;width:38px;height:44px}
  .hd .menu summary:before,.hd .menu summary:after,.hd .menu span{content:"";width:21px;height:2px;background:var(--gold)}
  .hd .tiles{grid-template-columns:repeat(2,1fr)}
- .hd .tiles a{min-height:340px}
+ .hd .tiles img{aspect-ratio:5/4}
 }
 @media(max-width:850px){
  .hd .hero{grid-template-columns:1fr;text-align:center;gap:40px;padding:44px 0}
@@ -159,8 +161,7 @@ body:has(>#root)>#hd-public{position:fixed;inset:0;overflow:auto;z-index:2;scrol
  .hd .intro{font-size:16px}
  .hd .actions{font-size:14px}
  .hd .tiles,.hd .phones{grid-template-columns:1fr;gap:15px;margin-top:25px}
- .hd .tiles a{min-height:235px}
- .hd .tiles img{object-position:50% 37%}
+ .hd .tiles img{aspect-ratio:16/10;object-position:50% 37%}
  .hd figure{display:flex;align-items:center;text-align:left;gap:6%}
  .hd figure:nth-child(even){flex-direction:row-reverse}
  .hd .phone{width:37%;flex:none;border-width:4px;border-radius:19px}
