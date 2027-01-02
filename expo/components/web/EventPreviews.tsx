@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
-import { collection, getDocs, limit, orderBy, query, where } from "firebase/firestore";
+import { collection, getDocs, limit, orderBy, query, startAfter, where, type QueryDocumentSnapshot } from "firebase/firestore";
 import { MapPin, Clock, Users } from "lucide-react-native";
 import { venueTimeZone } from "@/lib/events";
 import { db } from "@/lib/firebase";
@@ -14,9 +14,32 @@ const GOLD = "#E8C27A";
 function usePublicEvents() {
   const [events, setEvents] = useState<PublicEvent[]>([]);
   useEffect(() => {
-    getDocs(query(collection(db, "publicEvents"), where("startsAt", ">", Date.now()), orderBy("startsAt", "asc"), limit(6)))
-      .then((snap) => setEvents(snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<PublicEvent, "id">), timeZone: venueTimeZone(d.get("timeZone")) }))))
-      .catch((e) => console.log("[landing] events error", e));
+    let cancelled = false;
+    async function loadUpcoming() {
+      const now = Date.now();
+      const visible: PublicEvent[] = [];
+      let cursor: QueryDocumentSnapshot | undefined;
+      // Public copies include the venue zone but not dayEndsAt. Include long DST days.
+      while (!cancelled && visible.length < 6) {
+        const page = await getDocs(query(collection(db, "publicEvents"),
+          where("startsAt", ">=", now - 26 * 3600000), orderBy("startsAt", "asc"),
+          ...(cursor ? [startAfter(cursor)] : []), limit(6)));
+        for (const row of page.docs) {
+          const timeZone = venueTimeZone(row.get("timeZone"));
+          const data = row.data() as Omit<PublicEvent, "id">;
+          const calendar = new Intl.DateTimeFormat("en-US", { timeZone });
+          if (data.startsAt >= now || calendar.format(data.startsAt) === calendar.format(now)) {
+            visible.push({ ...data, id: row.id, timeZone });
+            if (visible.length === 6) break;
+          }
+        }
+        if (page.size < 6) break;
+        cursor = page.docs[page.size - 1];
+      }
+      if (!cancelled) setEvents(visible);
+    }
+    loadUpcoming().catch((e) => console.log("[landing] events error", e));
+    return () => { cancelled = true; };
   }, []);
   return events;
 }

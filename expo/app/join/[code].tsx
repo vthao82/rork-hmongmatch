@@ -1,9 +1,9 @@
 import React, { useEffect } from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Linking, Platform, Image } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Platform, Image } from "react-native";
 import { Redirect, Stack, router, useLocalSearchParams } from "expo-router";
 import Colors from "@/constants/colors";
 import RedBackground from "@/components/RedBackground";
-import { savePendingInvite, PLAY_STORE_URL } from "@/lib/invite";
+import { savePendingInvite } from "@/lib/invite";
 import { useAuth } from "@/providers/AuthProvider";
 
 /** Invite link landing: hmongdate.com/join/CODE saves the friend's code for sign-up. */
@@ -28,8 +28,7 @@ export default function JoinScreen() {
         ) : (
           <TouchableOpacity style={s.cta} onPress={() => router.replace("/(auth)/login?mode=signup")} testID="join-signup"><Text style={s.ctaTxt}>Sign up on the website</Text></TouchableOpacity>
         )}
-        <TouchableOpacity style={s.ghost} onPress={() => Linking.openURL(PLAY_STORE_URL)} testID="join-google-play"><Text style={s.ghostTxt}>Get the Android app</Text></TouchableOpacity>
-        <Text style={s.note}>Signing up in the app? Enter code {code} when it asks for an invite code. iPhone app coming soon.</Text>
+        <Text style={s.note}>Android and iPhone apps are coming soon. If you have a test build, enter {code} when you sign up.</Text>
       </View>
     </View>
   );
@@ -45,7 +44,5 @@ const s = StyleSheet.create({
   code: { color: Colors.goldLight, fontSize: 26, fontWeight: "800" as const, letterSpacing: 4 },
   cta: { marginTop: 26, backgroundColor: Colors.gold, borderRadius: 999, paddingVertical: 15, alignSelf: "stretch", alignItems: "center" },
   ctaTxt: { color: Colors.indigo, fontSize: 16, fontWeight: "800" as const },
-  ghost: { marginTop: 12, borderWidth: 1, borderColor: "rgba(255,255,255,0.4)", borderRadius: 999, paddingVertical: 14, alignSelf: "stretch", alignItems: "center" },
-  ghostTxt: { color: "#FFF", fontSize: 15, fontWeight: "700" as const },
   note: { color: "rgba(255,255,255,0.6)", fontSize: 13, lineHeight: 19, textAlign: "center", marginTop: 18 },
 });

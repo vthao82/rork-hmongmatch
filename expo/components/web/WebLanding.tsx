@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, Image, Animated, Pressable } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Animated, Pressable } from "react-native";
 import { useRouter } from "expo-router";
 import { ShieldCheck, CalendarDays, Users, Heart, Smartphone, Sparkles } from "lucide-react-native";
 import RedBackground from "@/components/RedBackground";
-import { PLAY_STORE_URL } from "@/lib/invite";
 import { EventPreviews } from "@/components/web/EventPreviews";
 
 const SERIF = "'Playfair Display', Georgia, serif";
@@ -99,10 +98,10 @@ function FeatureCard({ f, wide }: { f: (typeof FEATURES)[number]; wide: boolean 
 function StoreButtons() {
   return (
     <View style={s.stores}>
-      <TouchableOpacity style={s.store} onPress={() => Linking.openURL(PLAY_STORE_URL)} testID="landing-google-play">
+      <View style={[s.store, { opacity: 0.7 }]} testID="landing-google-play">
         <Smartphone size={18} color="#FFF" />
-        <View><Text style={s.storeSmall}>GET IT ON</Text><Text style={s.storeBig}>Google Play</Text></View>
-      </TouchableOpacity>
+        <View><Text style={s.storeSmall}>COMING SOON</Text><Text style={s.storeBig}>Google Play</Text></View>
+      </View>
       <View style={[s.store, { opacity: 0.7 }]} testID="landing-app-store">
         <Smartphone size={18} color="#FFF" />
         <View><Text style={s.storeSmall}>COMING SOON</Text><Text style={s.storeBig}>App Store</Text></View>
@@ -174,7 +173,7 @@ export default function WebLanding() {
           <View style={s.bandShade} />
           <View style={s.bandInner}>
             <Text style={[s.h2, { fontSize: wide ? 48 : 32, textAlign: "center" }]}>Your people are already here.</Text>
-            <Text style={s.bandSub}>Free members get daily likes and messages. Upgrade to Unlimited in the Android app (iPhone app coming soon), and it follows you everywhere you sign in, including this website.</Text>
+            <Text style={s.bandSub}>Free members get daily likes and messages. Already have Unlimited? Sign in with the same Hmong Date account to use it here.</Text>
             <TouchableOpacity style={[s.cta, { alignSelf: "center", marginTop: 26 }]} onPress={login} testID="landing-get-started"><Text style={s.ctaTxt}>Start for free</Text></TouchableOpacity>
           </View>
         </View>

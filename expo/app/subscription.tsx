@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, ActivityIndicator, Alert, Linking, Image } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Platform, ActivityIndicator, Alert, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { X, Check, Flame, Crown, Sparkles } from "lucide-react-native";
@@ -7,8 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { UNLIMITED_FEATURES } from "@/constants/plan";
 import Colors from "@/constants/colors";
 import { useT } from "@/providers/LanguageProvider";
-import { useTier } from "@/providers/TierProvider";
-import { PLAY_STORE_URL } from "@/lib/invite";
+import { UNLIMITED_PRICE, useTier } from "@/providers/TierProvider";
 
 const WEB = Platform.OS === "web";
 const STORE = Platform.OS === "ios" ? "Apple ID" : WEB ? "card" : "Google Play";
@@ -104,9 +103,9 @@ export default function SubscriptionScreen() {
             <Text style={s.brand}>Hmong Date</Text>
             <Text style={s.planName}>UNLIMITED</Text>
             <View style={s.priceRow}>
-              <Text style={s.priceBig} testID="sub-price">{priceLabel}</Text>
+              <Text style={s.priceBig} testID="sub-price">{WEB ? UNLIMITED_PRICE.replace(" /", " USD /") : priceLabel}</Text>
             </View>
-            <Text style={s.heroSub}>One plan. Everything unlocked.</Text>
+            <Text style={s.heroSub}>{WEB ? "U.S. price. Local prices and taxes may vary. Check your store for the final price." : "One plan. Everything unlocked."}</Text>
           </LinearGradient>
         </View>
 
@@ -132,14 +131,11 @@ export default function SubscriptionScreen() {
 
         {WEB && !isPaid && (
           <View style={s.webUpgrade} testID="web-upgrade-panel">
-            <Text style={s.webTitle}>Upgrade in the Hmong Date app</Text>
+            <Text style={s.webTitle}>Already have Unlimited?</Text>
             <Text style={s.webBody}>
-              Get Unlimited in the Android app, signed in with this same account. Then tap
-              "Refresh my plan" below, and Unlimited unlocks here on the website too.
+              Sign in with the same Hmong Date account you used to subscribe, then select "Refresh my plan" below.
             </Text>
-            <Image source={require("@/assets/images/play-qr.png")} style={s.qr} testID="play-qr" />
-            <Text style={s.webHint}>Scan with your phone's camera</Text>
-            <Text style={s.iosNote} testID="ios-coming-soon">iPhone app coming soon</Text>
+            <Text style={s.webHint}>New website purchases are paused. Android and iPhone apps are coming soon.</Text>
           </View>
         )}
 
@@ -195,9 +191,9 @@ export default function SubscriptionScreen() {
             <Text style={[s.ctaText, { color: "#FFF", marginLeft: 8 }]} testID="sub-status">{subEndsAt ? `Unlimited ends ${new Date(subEndsAt).toLocaleDateString()}` : "You're on Unlimited"}</Text>
           </View>
         ) : WEB ? (
-          <TouchableOpacity activeOpacity={0.9} onPress={() => Linking.openURL(PLAY_STORE_URL).catch(() => {})} testID="get-on-google-play">
+          <TouchableOpacity activeOpacity={0.9} onPress={() => Linking.openURL("https://hmongdate.com/pricing")} testID="web-pricing">
             <LinearGradient colors={["#ff5574", "#ff8a3d"] as const} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.cta}>
-              <Text style={s.ctaText}>GET IT ON GOOGLE PLAY</Text>
+              <Text style={s.ctaText}>VIEW PLANS AND BILLING</Text>
             </LinearGradient>
           </TouchableOpacity>
         ) : (
@@ -252,8 +248,6 @@ const s = StyleSheet.create({
   webUpgrade: { marginHorizontal: 20, marginTop: 28, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)", borderRadius: 16, padding: 20, alignItems: "center" },
   webTitle: { color: "#FFF", fontSize: 17, fontWeight: "800" as const, textAlign: "center" as const },
   webBody: { color: "rgba(255,255,255,0.7)", fontSize: 13, lineHeight: 19, textAlign: "center" as const, marginTop: 8 },
-  qr: { width: 150, height: 150, marginTop: 16, borderRadius: 8 },
-  webHint: { color: "rgba(255,255,255,0.5)", fontSize: 12, marginTop: 8 },
-  iosNote: { color: Colors.accent, fontSize: 13, fontWeight: "700" as const, marginTop: 14 },
+  webHint: { color: "rgba(255,255,255,0.8)", fontSize: 14, lineHeight: 20, textAlign: "center", marginTop: 12 },
   ctaText: { color: "#FFF", fontSize: 15, fontWeight: "800" as const, letterSpacing: 1 },
 });
