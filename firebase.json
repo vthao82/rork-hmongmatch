@@ -53,8 +53,12 @@
         }
       },
       {
-        "source": "**",
-        "destination": "/index.html"
+        "source": "/{auth-callback,bio,birthday,clan,complete,dialect,distance,education,extras,gender,hometown,invite-code,lifestyle,location,login,looking-for,name,orientation,photo-verify,photos,pick-interests,prompts,religion,rules,seeking,work,explore,interests,likes,profile,admin,blocked,date-safety,edit-profile,feedback,profile-stack,report,settings,subscription,unmatched}{,/}",
+        "destination": "/member-shell.html"
+      },
+      {
+        "source": "/{category,chat,events,join,user,auth,(auth),(tabs)}{,/**}",
+        "destination": "/member-shell.html"
       }
     ],
     "predeploy": [

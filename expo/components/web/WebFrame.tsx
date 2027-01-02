@@ -10,6 +10,11 @@ import { WebAlertHost } from "@/components/web/WebAlertHost";
 export function WebFrame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const { loading, user } = useAuth();
+  React.useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const front = document.getElementById("hd-public");
+    if (front) front.hidden = path !== "/" || !!user;
+  }, [path, user]);
   if (Platform.OS !== "web") return <>{children}</>;
   // Browsers restore the sign-in a moment after load; wait so deep links don't read data signed out
   if (loading) return <View style={[s.page, { justifyContent: "center" }]}><RedBackground /><ActivityIndicator color="#FFF" /></View>;

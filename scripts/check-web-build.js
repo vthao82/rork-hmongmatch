@@ -9,3 +9,4 @@ if (!fs.existsSync(index)) {
   process.exit(1);
 }
 console.log("Website build found: " + index);
+require("./site/build.js");
